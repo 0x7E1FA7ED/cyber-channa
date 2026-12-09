@@ -1,0 +1,14 @@
+page{background:linear-gradient(160deg,#17295b,#101438 70%);color:#f2f7ff;font-family:system-ui,"PingFang SC",sans-serif;font-size:28rpx;min-height:100vh}
+.card{margin:20rpx 24rpx;padding:24rpx;border-radius:16rpx;background:linear-gradient(145deg,#2a3f7e,#1f2c63);border:2rpx solid #4a63ad;box-shadow:0 6rpx 0 #0b1340}
+.card-title{font-weight:900;font-size:30rpx;margin-bottom:16rpx;display:flex;justify-content:space-between;align-items:center}
+.muted{color:#c0d0f5;font-size:24rpx}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16rpx}
+.btn{background:linear-gradient(#506dc3,#32488e);border:2rpx solid #7094db;border-radius:12rpx;color:#fff;font-weight:800;font-size:26rpx;padding:0 24rpx;line-height:68rpx;margin:0}
+.btn.primary{background:linear-gradient(#3fd7c6,#1f9f9a);border-color:#8df2ff;color:#062a2c}
+.btn.small{line-height:56rpx;font-size:24rpx;padding:0 18rpx}
+.btn[disabled]{opacity:.5}
+.coin{color:#ffd76a;font-weight:900}
+.tabs{display:flex;gap:12rpx;padding:16rpx 24rpx;overflow-x:auto;white-space:nowrap}
+.tab{padding:12rpx 22rpx;border-radius:999rpx;background:#24356b;border:2rpx solid #4a63ad;font-size:24rpx;flex:none}
+.tab.on{background:#25413d;border-color:#8df2ff;color:#d4fff1}
+.tier-common{color:#c8d7f8}.tier-rare{color:#8df2ff}.tier-epic{color:#d9a6ff}.tier-legend{color:#ffd76a}

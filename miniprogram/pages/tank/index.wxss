@@ -1,0 +1,14 @@
+.top{padding:20rpx 28rpx 8rpx}
+.fish-name{font-size:36rpx;font-weight:950}
+.coin{font-size:34rpx}
+.tank{width:100%;display:block}
+.grow{flex:1;margin:0 0 0 20rpx}
+.actions{margin-top:12rpx;justify-content:flex-end}
+.gear{margin-top:14rpx}
+.warn{border-color:#f2a65c;background:#382e49}
+.ok{border-color:#65dcb8;background:#133d4e}
+.stats{display:flex;justify-content:space-between;text-align:center;margin:8rpx 0 16rpx}
+.stats>view{flex:1}
+.big{font-size:40rpx;font-weight:950;color:#8df2ff}
+.chips{display:flex;flex-wrap:wrap;gap:12rpx}
+.sub{margin-top:20rpx;font-size:26rpx}

@@ -1,0 +1,116 @@
+const test=require('node:test'),assert=require('node:assert');
+const memRepo=require('./memrepo.js');
+const {handle,settleWeek}=require('../cloudfunctions/api/handler.js');
+const R=require('../shared/rules.js');
+const D=require('../shared/data.js');
+
+const T=Date.parse('2026-12-09T04:00:00Z'); // Wednesday 12:00 Beijing
+const run=(repo,openid,ev,now=T,rand)=>handle(repo,openid,ev,now,rand);
+const werun=days=>({data:{stepInfoList:days.map(([ts,step])=>({timestamp:Math.floor(ts/1000),step}))}});
+const day=n=>R.dayStart(T)+n*86400000+3600000; // n days from today, 01:00 Beijing
+
+async function readyPlayer(repo,id,{gear=true}={}){
+  await run(repo,id,{action:'setProfile',nickname:'玩家'+id});
+  await run(repo,id,{action:'adopt'},T-2*86400000,()=>0.5);
+  if(gear)for(const [,,gid] of D.requirements)await run(repo,id,{action:'buy',id:gid});
+}
+
+test('odds sum to 10,000 and match species count',()=>{
+  assert.equal(D.odds.reduce((a,b)=>a+b),10000);assert.equal(D.odds.length,D.species.length);assert.equal(D.species.length,28);
+});
+
+test('week runs Monday 00:00 to Sunday 24:00 Beijing time',()=>{
+  assert.equal(R.weekKey(Date.parse('2026-12-13T15:59:59Z')),'20261207'); // Sun 23:59:59
+  assert.equal(R.weekKey(Date.parse('2026-12-13T16:00:00Z')),'20261214'); // Mon 00:00
+  assert.equal(R.dayKey(Date.parse('2026-12-08T16:30:00Z')),'20261209');
+});
+
+test('new player starts with enough coins for the three required devices',async()=>{
+  const repo=memRepo();const r=await run(repo,'a',{action:'login'});
+  const need=D.requirements.reduce((a,[,,id])=>a+R.priceOf(id),0);
+  assert.equal(r.user.coins,R.RULES.startCoins);assert.ok(R.RULES.startCoins>=need);
+  assert.equal(r.summary.lifeOK,false);assert.equal(r.summary.missing.length,3);
+});
+
+test('only one fish can be adopted, and only after setting a nickname',async()=>{
+  const repo=memRepo();
+  await assert.rejects(run(repo,'a',{action:'adopt'}),{code:'NO_NAME'});
+  await run(repo,'a',{action:'setProfile',nickname:'阿龙'});
+  const r=await run(repo,'a',{action:'adopt'},T,()=>0);
+  assert.equal(r.user.fish.s,0);
+  await assert.rejects(run(repo,'a',{action:'adopt'}),{code:'HAS_FISH'});
+});
+
+test('buying installs; one-per-slot items swap the old one to the bag',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a');
+  let r=await run(repo,'a',{action:'login'});assert.equal(r.summary.lifeOK,true);
+  const u=await repo.get('users','a');u.coins=800;await repo.set('users','a',u);
+  await run(repo,'a',{action:'buy',id:'led-1'});r=await run(repo,'a',{action:'buy',id:'led-2'});
+  assert.equal(r.user.tank.decor.filter(d=>d.id.startsWith('led')).length,1);assert.equal(r.user.bag['led-1'],1);
+  r=await run(repo,'a',{action:'install',id:'led-1'});assert.equal(r.user.bag['led-2'],1);assert.ok(!r.user.bag['led-1']);
+  await assert.rejects(run(repo,'a',{action:'buy',id:'cave-9'}),{code:'NO_COINS'});
+});
+
+test('removing a required device turns life support off',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a');
+  let r=await run(repo,'a',{action:'login'});const i=r.user.tank.decor.findIndex(d=>d.id==='gear-3');
+  r=await run(repo,'a',{action:'remove',index:i});assert.equal(r.summary.lifeOK,false);assert.equal(r.user.bag['gear-3'],1);
+});
+
+test('layout only moves items, never adds or swaps them',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a');
+  let {user}=await run(repo,'a',{action:'login'});
+  const moved=user.tank.decor.map(d=>({...d,x:.2,size:9}));
+  const r=await run(repo,'a',{action:'layout',decor:moved});
+  assert.ok(r.user.tank.decor.every(d=>d.x===.2&&d.size===3.2));
+  await assert.rejects(run(repo,'a',{action:'layout',decor:[...moved,{id:'cave-9'}]}),{code:'LAYOUT_MISMATCH'});
+});
+
+test('steps give coins and swim distance; re-syncing the same data is a no-op',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a');
+  const before=(await run(repo,'a',{action:'login'})).user.coins;
+  let r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),8050]])});
+  assert.deepEqual(r.gain,{coins:80,distance:5635});assert.equal(r.user.coins,before+80);
+  r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),8050]])});
+  assert.deepEqual(r.gain,{coins:0,distance:0});
+  r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),30000]])});
+  assert.deepEqual(r.gain,{coins:120,distance:Math.round(11950*0.7)});
+  assert.equal(r.summary.todayCounted,R.RULES.dailyStepCap);
+});
+
+test('without all three devices steps still earn coins but the fish does not swim',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a',{gear:false});
+  const r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),10000]])});
+  assert.deepEqual(r.gain,{coins:100,distance:0});assert.equal(r.lifeOK,false);
+});
+
+test('steps from before adoption, last week, or the future are ignored',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a'); // adopted Monday of this week
+  const r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(-3),9000],[day(-7),9000],[day(1),9000],[day(-1),1000]])});
+  assert.deepEqual(r.gain,{coins:10,distance:700});
+});
+
+test('daily and weekly leaderboards rank players',async()=>{
+  const repo=memRepo();
+  for(const [id,steps] of [['a',5000],['b',12000],['c',9000]]){await readyPlayer(repo,id);await run(repo,id,{action:'syncSteps',weRunData:werun([[day(0),steps]])})}
+  const d=await run(repo,'c',{action:'dailyRank'});assert.deepEqual(d.list.map(x=>x.steps),[12000,9000,5000]);assert.equal(d.me.rank,2);
+  const w=await run(repo,'a',{action:'weeklyRank'});assert.equal(w.me.rank,3);assert.equal(w.list[0].nickname,'玩家b');
+});
+
+test('Sunday settlement pays rewards once and crowns the winner',async()=>{
+  const repo=memRepo();
+  for(const [id,steps] of [['a',20000],['b',15000],['c',3000],['d',1000]]){await readyPlayer(repo,id);await run(repo,id,{action:'syncSteps',weRunData:werun([[day(0),steps]])})}
+  const coins=async id=>(await run(repo,id,{action:'login'})).user.coins;
+  const before={a:await coins('a'),b:await coins('b'),c:await coins('c'),d:await coins('d')};
+  const monday=Date.parse('2026-12-13T16:05:00Z');
+  const s=await settleWeek(repo,R.prevWeekKey(monday),monday);assert.equal(s.players,4);
+  assert.equal(await coins('a')-before.a,1500);assert.equal(await coins('b')-before.b,800);assert.equal(await coins('c')-before.c,800);assert.equal(await coins('d')-before.d,0);
+  assert.deepEqual((await settleWeek(repo,R.prevWeekKey(monday),monday)).skipped,true);
+  assert.equal(await coins('a')-before.a,1500);
+  const lw=await run(repo,'a',{action:'lastWeek'},monday);assert.equal(lw.mine.title,'周冠军');assert.equal(lw.podium[0].nickname,'玩家a');
+});
+
+test('flagged step counts cannot take the champion title',()=>{
+  const r=R.weeklyRewards([{openid:'x',distance:30000,flagged:true},{openid:'y',distance:20000}]);
+  assert.equal(r[0].title,null);assert.equal(r[1].title,'周冠军');assert.equal(r[0].coins,1500);
+});

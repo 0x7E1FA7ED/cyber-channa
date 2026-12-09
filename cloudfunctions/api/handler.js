@@ -1,0 +1,171 @@
+// Game API. Pure logic over a small repository interface so it can be unit-tested without the cloud.
+// repo: get(coll,id) set(coll,id,data) top(coll,where,field,limit) count(coll,where) all(coll,where)
+const D=require('./shared/data.js');
+const R=require('./shared/rules.js');
+
+class GameError extends Error{constructor(code,msg){super(msg);this.code=code}}
+const fail=(code,msg)=>{throw new GameError(code,msg)};
+const cleanText=(s,max=18)=>String(s??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,max);
+
+function newUser(openid,now){
+  return {openid,nickname:'',avatar:'',coins:R.RULES.startCoins,fish:null,tank:{style:3,decor:[]},bag:{},titles:[],createdAt:now,updatedAt:now};
+}
+function publicFish(f){return f?{s:f.s,id:f.id,name:f.name||'',adoptedAt:f.adoptedAt}:null}
+function publicUser(u){return {nickname:u.nickname,avatar:u.avatar,coins:u.coins,fish:publicFish(u.fish),tank:u.tank,bag:u.bag,titles:u.titles||[]}}
+function addBag(u,id,n=1){u.bag[id]=(u.bag[id]||0)+n;if(u.bag[id]<=0)delete u.bag[id]}
+
+// Put an item into the tank, swapping out whatever holds the same one-per-tank slot.
+function installInto(u,id){
+  const k=R.slotKey(id);
+  if(k){const i=u.tank.decor.findIndex(d=>R.slotKey(d.id)===k);if(i>=0){addBag(u,u.tank.decor[i].id);u.tank.decor.splice(i,1)}}
+  if(u.tank.decor.length>=R.RULES.maxDecor)fail('TANK_FULL','鱼缸最多 '+R.RULES.maxDecor+' 件装饰，请先收回一些');
+  u.tank.decor.push(D.decorObject(id,u.tank.decor.length));
+}
+
+async function loadUser(repo,openid,now){
+  let u=await repo.get('users',openid);
+  if(!u){u=newUser(openid,now);await repo.set('users',openid,u)}
+  u.bag=u.bag||{};u.tank=u.tank||{style:3,decor:[]};u.titles=u.titles||[];
+  return u;
+}
+async function saveUser(repo,u,now){u.updatedAt=now;await repo.set('users',u.openid,u)}
+
+async function summary(repo,u,now){
+  const day=R.dayKey(now),week=R.weekKey(now);
+  const today=await repo.get('steps',u.openid+'_'+day);
+  const wk=await repo.get('weeks',u.openid+'_'+week);
+  const distance=wk?wk.distance:0;
+  const rank=distance>0?(await repo.count('weeks',{week,distance:{$gt:distance}}))+1:null;
+  return {day,week,todaySteps:today?today.steps:0,todayCounted:today?today.counted:0,weekDistance:distance,weekRank:rank,
+    lifeOK:D.lifeOK(u.tank.decor),missing:D.missing(u.tank.decor).map(([role,name,id])=>({role,name,id,price:R.priceOf(id)}))};
+}
+
+const actions={
+  async login(repo,u,ev,now){return {user:publicUser(u),summary:await summary(repo,u,now),rules:R.RULES}},
+
+  async setProfile(repo,u,ev,now){
+    const nickname=cleanText(ev.nickname);if(!nickname)fail('BAD_NAME','请先填写昵称');
+    u.nickname=nickname;if(ev.avatar)u.avatar=String(ev.avatar).slice(0,512);
+    await saveUser(repo,u,now);return {user:publicUser(u)};
+  },
+
+  // V1: one free adoption, one fish per player. Species is rolled on the server.
+  async adopt(repo,u,ev,now,rand=Math.random){
+    if(u.fish)fail('HAS_FISH','第一版每位玩家只能领养一条雷龙');
+    if(!u.nickname)fail('NO_NAME','请先填写昵称');
+    const s=D.pickSpecies(rand());
+    u.fish={s,id:Math.floor(100000+rand()*900000),name:'',adoptedAt:now};
+    await saveUser(repo,u,now);
+    return {user:publicUser(u),tier:D.tier(s)};
+  },
+
+  async rename(repo,u,ev,now){if(!u.fish)fail('NO_FISH','还没有领养雷龙');u.fish.name=cleanText(ev.name);await saveUser(repo,u,now);return {user:publicUser(u)}},
+
+  async setStyle(repo,u,ev,now){const s=Number(ev.style);if(!Number.isInteger(s)||!D.styles[s])fail('BAD_STYLE','没有这个鱼缸样式');u.tank.style=s;await saveUser(repo,u,now);return {user:publicUser(u)}},
+
+  // Buying installs the item straight into the tank.
+  async buy(repo,u,ev,now){
+    const price=R.priceOf(ev.id);if(price==null)fail('BAD_ITEM','商品不存在');
+    if(u.coins<price)fail('NO_COINS','金币不足，多走几步再来');
+    installInto(u,ev.id);u.coins-=price;
+    await saveUser(repo,u,now);return {user:publicUser(u),summary:await summary(repo,u,now)};
+  },
+
+  async install(repo,u,ev,now){
+    if(!(u.bag[ev.id]>0))fail('NOT_IN_BAG','背包里没有这件物品');
+    addBag(u,ev.id,-1);installInto(u,ev.id);
+    await saveUser(repo,u,now);return {user:publicUser(u),summary:await summary(repo,u,now)};
+  },
+
+  async remove(repo,u,ev,now){
+    const i=Number(ev.index),d=u.tank.decor[i];if(!d)fail('BAD_INDEX','这件装饰不存在');
+    u.tank.decor.splice(i,1);addBag(u,d.id);
+    await saveUser(repo,u,now);return {user:publicUser(u),summary:await summary(repo,u,now)};
+  },
+
+  // Only positions and sizes can change here; the set of items must match what is installed.
+  async layout(repo,u,ev,now){
+    const next=Array.isArray(ev.decor)?ev.decor:[];
+    if(next.length!==u.tank.decor.length||next.some((d,i)=>!d||d.id!==u.tank.decor[i].id))fail('LAYOUT_MISMATCH','装饰已变化，请刷新后再调整');
+    u.tank.decor=next.map((d,i)=>D.decorObject(d,i));
+    await saveUser(repo,u,now);return {user:publicUser(u)};
+  },
+
+  // stepInfoList comes from wx.getWeRunData via CloudID, decrypted by the platform before it reaches us.
+  async syncSteps(repo,u,ev,now){
+    if(!u.fish)fail('NO_FISH','领养雷龙后才能记录步数');
+    const list=ev.weRunData&&ev.weRunData.data&&ev.weRunData.data.stepInfoList;
+    if(!Array.isArray(list))fail('NO_WERUN','没有拿到微信运动数据');
+    const week=R.weekKey(now),today=R.dayKey(now),firstDay=R.dayKey(u.fish.adoptedAt),ok=D.lifeOK(u.tank.decor);
+    let coins=0,distance=0,flagged=false;
+    for(const e of list){
+      const ts=Number(e.timestamp)*1000,day=R.dayKey(ts);
+      if(R.weekKey(ts)!==week||day<firstDay||day>today)continue;
+      const id=u.openid+'_'+day,old=await repo.get('steps',id);
+      const rec=R.applySteps(old,e.step,ok);
+      flagged=flagged||rec.flagged;
+      if(old&&rec.steps===old.steps&&!rec.gain.coins&&!rec.gain.distance)continue;
+      coins+=rec.gain.coins;distance+=rec.gain.distance;
+      const {gain,...keep}=rec;
+      await repo.set('steps',id,{...keep,openid:u.openid,day,week,nickname:u.nickname,avatar:u.avatar,s:u.fish.s,updatedAt:now});
+    }
+    const wid=u.openid+'_'+week,wk=await repo.get('weeks',wid);
+    await repo.set('weeks',wid,{openid:u.openid,week,distance:(wk?wk.distance:0)+distance,flagged:!!(wk&&wk.flagged)||flagged,
+      nickname:u.nickname,avatar:u.avatar,s:u.fish.s,fishName:u.fish.name||'',fishId:u.fish.id,updatedAt:now});
+    u.coins+=coins;await saveUser(repo,u,now);
+    return {gain:{coins,distance},lifeOK:ok,user:publicUser(u),summary:await summary(repo,u,now)};
+  },
+
+  async dailyRank(repo,u,ev,now){
+    const day=/^\d{8}$/.test(ev.day||'')?ev.day:R.dayKey(now);
+    const top=await repo.top('steps',{day},'counted',50);
+    const mine=await repo.get('steps',u.openid+'_'+day);
+    const myRank=mine&&mine.counted>0?(await repo.count('steps',{day,counted:{$gt:mine.counted}}))+1:null;
+    return {day,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,steps:r.counted,me:r.openid===u.openid})),me:{steps:mine?mine.counted:0,rank:myRank}};
+  },
+
+  async weeklyRank(repo,u,ev,now){
+    const week=/^\d{8}$/.test(ev.week||'')?ev.week:R.weekKey(now);
+    const top=await repo.top('weeks',{week},'distance',50);
+    const mine=await repo.get('weeks',u.openid+'_'+week);
+    const myRank=mine&&mine.distance>0?(await repo.count('weeks',{week,distance:{$gt:mine.distance}}))+1:null;
+    return {week,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,fishName:r.fishName,fishId:r.fishId,distance:r.distance,me:r.openid===u.openid})),
+      me:{distance:mine?mine.distance:0,rank:myRank}};
+  },
+
+  async lastWeek(repo,u,ev,now){
+    const week=R.prevWeekKey(now);
+    const s=await repo.get('settlements',week),mine=await repo.get('rewards',u.openid+'_'+week);
+    return {week,settled:!!s,podium:s?s.podium:[],mine:mine?{rank:mine.rank,coins:mine.coins,title:mine.title,distance:mine.distance}:null};
+  },
+};
+
+// Weekly PK settlement. Idempotent: a week is settled once.
+async function settleWeek(repo,week,now){
+  if(await repo.get('settlements',week))return {week,skipped:true};
+  const entries=await repo.all('weeks',{week});
+  const month=week.slice(0,6);
+  const users=new Map();
+  for(const e of entries){const u=await repo.get('users',e.openid);if(u)users.set(e.openid,u)}
+  const withTitles=entries.map(e=>({...e,titlesThisMonth:((users.get(e.openid)||{}).titles||[]).filter(t=>String(t.week).slice(0,6)===month).length}));
+  const results=R.weeklyRewards(withTitles);
+  for(const r of results){
+    const u=users.get(r.openid);if(!u)continue;
+    u.coins+=r.coins;if(r.title)u.titles=[...(u.titles||[]),{week,title:r.title,s:u.fish&&u.fish.s,fishId:u.fish&&u.fish.id}];
+    await saveUser(repo,u,now);
+    await repo.set('rewards',r.openid+'_'+week,{openid:r.openid,week,rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,createdAt:now});
+  }
+  const byId=new Map(entries.map(e=>[e.openid,e]));
+  const podium=results.slice(0,10).map(r=>{const e=byId.get(r.openid);return {rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,nickname:e.nickname,s:e.s,fishName:e.fishName,fishId:e.fishId}});
+  await repo.set('settlements',week,{week,players:results.length,podium,settledAt:now});
+  return {week,players:results.length};
+}
+
+async function handle(repo,openid,ev,now=Date.now(),rand=Math.random){
+  const fn=actions[ev&&ev.action];if(!fn)fail('BAD_ACTION','未知操作');
+  if(!openid)fail('NO_USER','未登录');
+  const u=await loadUser(repo,openid,now);
+  return fn(repo,u,ev,now,rand);
+}
+
+module.exports={handle,settleWeek,actions,GameError};

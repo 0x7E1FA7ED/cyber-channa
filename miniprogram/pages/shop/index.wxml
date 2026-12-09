@@ -1,0 +1,15 @@
+<view class="row head"><view class="h">造景商店</view><view class="coin">◈ {{coins}}</view></view>
+<view class="muted tip">金币来自每天的步数和周日 PK 奖励。</view>
+<scroll-view scroll-x class="tabs"><view wx:for="{{cats}}" wx:key="id" class="tab {{cat===item.id?'on':''}}" data-id="{{item.id}}" bindtap="pickCat">{{item.name}}</view></scroll-view>
+<view class="grid">
+  <view class="item card" wx:for="{{list}}" wx:key="id">
+    <canvas type="2d" class="thumb" data-id="{{item.id}}"></canvas>
+    <view class="name">{{item.name}}<text wx:if="{{item.required}}" class="req">必要</text></view>
+    <view class="muted desc">{{item.desc}}</view>
+    <button class="btn small {{item.afford?'primary':''}}" data-id="{{item.id}}" bindtap="buy" disabled="{{!item.afford}}">{{item.installed?'再买一件':'购买'}} {{item.price}} ◈</button>
+  </view>
+</view>
+<view class="card" wx:if="{{bag.length}}">
+  <view class="card-title">背包</view>
+  <view class="row bagrow" wx:for="{{bag}}" wx:key="id"><text>{{item.name}} × {{item.n}}</text><button class="btn small" data-id="{{item.id}}" bindtap="install">放入鱼缸</button></view>
+</view>

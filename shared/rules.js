@@ -1,0 +1,67 @@
+// V1 rules: adopt one fish -> install required gear -> decorate -> daily steps -> Sunday PK.
+// No idle income, no fish food, no item draws. Coins only come from steps and weekly PK rewards.
+// Numbers marked (est.) are first-pass guesses to tune in playtests.
+const D=require('./data.js');
+
+const RULES={
+  startCoins:1000,          // enough for the 3 required devices (690) plus a few decor items
+  stepsPerCoin:100,         // 10,000 steps = 100 coins (est.)
+  dailyStepCap:20000,       // steps above this don't count for coins, distance or ranking (est.)
+  reviewStepThreshold:40000,// raw daily steps above this are flagged and can't win the weekly title
+  strideMeters:0.7,         // average adult stride (est.)
+  maxDecor:30,
+  tzOffsetMinutes:480,      // Beijing time, UTC+8
+  weeklyTargetKm:35,        // ~50,000 counted steps per week
+  rewards:{first:1500,second:800,third:800,topPercent:10,topPercentCoins:300,target:200},
+  maxTitlesPerMonth:2,      // anti-monopoly for weekly champion (est.)
+};
+
+const pad=n=>String(n).padStart(2,'0');
+function local(ts){return new Date(ts+RULES.tzOffsetMinutes*60000)}
+// YYYYMMDD in Beijing time
+function dayKey(ts){const d=local(ts);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())}
+// Week id = Beijing date of that week's Monday, YYYYMMDD. Weeks run Mon 00:00 -> Sun 24:00.
+function weekKey(ts){const d=local(ts);const dow=(d.getUTCDay()+6)%7;const m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-dow));return m.getUTCFullYear()+pad(m.getUTCMonth()+1)+pad(m.getUTCDate())}
+function prevWeekKey(ts){return weekKey(ts-7*86400000)}
+// Start of the Beijing day containing ts, as a UTC timestamp.
+function dayStart(ts){const d=local(ts);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-RULES.tzOffsetMinutes*60000}
+
+const counted=steps=>Math.max(0,Math.min(Math.floor(steps)||0,RULES.dailyStepCap));
+const coinsFor=steps=>Math.floor(counted(steps)/RULES.stepsPerCoin);
+
+// Apply a new raw step reading for one day to that day's record.
+// Only newly counted steps earn distance, and only while all three devices are installed.
+function applySteps(rec,rawSteps,lifeOK){
+  rec=Object.assign({steps:0,counted:0,distance:0,coins:0,flagged:false},rec||{});
+  const raw=Math.max(rec.steps,Math.floor(rawSteps)||0);
+  const now=counted(raw),delta=now-rec.counted;
+  const out={...rec,steps:raw,flagged:rec.flagged||raw>RULES.reviewStepThreshold,gain:{coins:0,distance:0}};
+  if(delta>0){
+    const coinGain=coinsFor(now)-coinsFor(rec.counted);
+    const distGain=lifeOK?Math.round(delta*RULES.strideMeters):0;
+    out.counted=now;out.coins=rec.coins+coinGain;out.distance=rec.distance+distGain;
+    out.gain={coins:coinGain,distance:distGain};
+  }
+  return out;
+}
+
+// entries: [{openid, distance, flagged, titlesThisMonth}] for one week.
+// Returns [{openid, rank, coins, title}] — ranks over everyone with distance > 0.
+function weeklyRewards(entries){
+  const R=RULES.rewards;
+  const list=entries.filter(e=>e.distance>0).sort((a,b)=>b.distance-a.distance||String(a.openid).localeCompare(String(b.openid)));
+  const topN=Math.max(1,Math.ceil(list.length*R.topPercent/100));
+  let champion=list.find(e=>!e.flagged&&(e.titlesThisMonth||0)<RULES.maxTitlesPerMonth);
+  return list.map((e,i)=>{
+    const rank=i+1;let coins=0;
+    if(rank===1)coins+=R.first;else if(rank<=3)coins+=rank===2?R.second:R.third;else if(rank<=topN)coins+=R.topPercentCoins;
+    if(e.distance>=RULES.weeklyTargetKm*1000)coins+=R.target;
+    return {openid:e.openid,rank,distance:e.distance,coins,title:champion&&champion.openid===e.openid?'周冠军':null};
+  });
+}
+
+function priceOf(id){const it=D.items.find(q=>q.id===id);return it?it.price:null}
+// LED, substrate and each required-device role hold one item; buying a new one swaps the old one back to the bag.
+function slotKey(id){return D.gearRole(id)||(['led','sand'].includes(D.baseId(id))?D.baseId(id):null)}
+
+module.exports={RULES,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};

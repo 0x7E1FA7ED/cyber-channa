@@ -1,0 +1,23 @@
+<view class="wrap">
+  <view class="eyebrow">NEW KEEPER</view>
+  <block wx:if="{{step==='name'}}">
+    <view class="h1">欢迎来到雷龙水世界</view>
+    <view class="muted p">先起一个主人名。第一版每位玩家只能领养一条雷龙：装好设备、布置鱼缸，用每天的步数带它游泳，周日和大家 PK。</view>
+    <input class="input" type="nickname" maxlength="18" placeholder="你的主人名" value="{{nickname}}" bindinput="onName" bindblur="onName"/>
+    <button class="btn primary wide" bindtap="saveName" loading="{{busy}}">下一步</button>
+  </block>
+  <block wx:elif="{{step==='adopt'}}">
+    <view class="h1">领养你的雷龙</view>
+    <view class="muted p">28 种雷龙随机出现，小型 70% · 中型 30%。领养后不能更换，好好照顾它。</view>
+    <view class="egg">✦</view>
+    <button class="btn primary wide" bindtap="adopt" loading="{{busy}}">免费领养</button>
+  </block>
+  <block wx:else>
+    <view class="h1 tier-{{tierKey}}">{{tierCn}} {{stars}}</view>
+    <canvas type="2d" id="portrait" class="portrait"></canvas>
+    <view class="name">{{speciesName}}</view>
+    <view class="muted center">{{latin}}</view>
+    <view class="muted p center">下一步：给它装上水泵、滤材和加热棒。</view>
+    <button class="btn primary wide" bindtap="enter">进入鱼缸</button>
+  </block>
+</view>

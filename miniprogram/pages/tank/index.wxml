@@ -1,0 +1,54 @@
+<view class="top row">
+  <view>
+    <view class="fish-name" bindtap="rename">{{fishTitle}} <text class="muted">✎</text></view>
+    <view class="muted"><text class="tier-{{tierKey}}">{{tierCn}}</text> · {{speciesName}} · {{speciesSize}}</view>
+  </view>
+  <view class="coin">◈ {{user.coins}}</view>
+</view>
+
+<canvas type="2d" id="tank" class="tank" style="height:{{canvasH}}px" bindtouchstart="touchTank" bindtouchmove="touchTank" disable-scroll="{{editing>=0}}"></canvas>
+
+<view wx:if="{{editing>=0}}" class="card edit">
+  <view class="card-title">调整：{{decorList[editing].name}}<text class="muted">{{editDraggable?'在鱼缸里拖动摆放':'固定位置'}}</text></view>
+  <block wx:if="{{editDraggable}}">
+    <view class="row muted">大小<slider class="grow" min="0.5" max="3.2" step="0.05" value="{{editSize}}" bindchanging="sizeChange" bindchange="sizeChange"/></view>
+    <view class="row muted">前后<slider class="grow" min="0.58" max="0.94" step="0.01" value="{{editDepth}}" bindchanging="depthChange" bindchange="depthChange"/></view>
+  </block>
+  <view class="row actions">
+    <button class="btn small" bindtap="removeDecor">收回背包</button>
+    <button class="btn small primary" bindtap="saveLayout" disabled="{{!dirty}}">保存布局</button>
+  </view>
+</view>
+
+<view class="card {{summary.lifeOK?'ok':'warn'}}">
+  <view class="card-title">{{summary.lifeOK?'● 生命维持正常':'⚠ 缺少必要设备'}}</view>
+  <view wx:if="{{summary.lifeOK}}" class="muted">水泵、滤材、加热棒都已安装，步数会变成雷龙的游动距离。</view>
+  <block wx:else>
+    <view class="muted">装齐三件设备后，步数才会计入游动距离和周日 PK。</view>
+    <view class="row gear" wx:for="{{summary.missing}}" wx:key="id">
+      <text>✕ {{item.name}}</text>
+      <button class="btn small primary" data-id="{{item.id}}" bindtap="buyGear">购买并安装 {{item.price}} ◈</button>
+    </view>
+  </block>
+</view>
+
+<view class="card">
+  <view class="card-title">今日步数<button class="btn small primary" bindtap="sync" loading="{{syncing}}">同步微信步数</button></view>
+  <view class="stats">
+    <view><view class="big">{{summary.todaySteps}}</view><view class="muted">今日步数</view></view>
+    <view><view class="big">{{weekKm}} km</view><view class="muted">本周游动</view></view>
+    <view><view class="big">{{summary.weekRank?'#'+summary.weekRank:'—'}}</view><view class="muted">周 PK 排名</view></view>
+  </view>
+  <view class="muted">每 100 步 1 金币，每天最多计 20,000 步。周日 24 点结算周 PK。</view>
+</view>
+
+<view class="card">
+  <view class="card-title">缸内物品 · {{decorList.length}}/30<button class="btn small" bindtap="goShop">＋ 去商店</button></view>
+  <view class="chips">
+    <view wx:for="{{decorList}}" wx:key="i" class="tab {{editing===item.i?'on':''}}" data-i="{{item.i}}" bindtap="pickDecor">{{item.name}}</view>
+  </view>
+  <view class="card-title sub">鱼缸样式</view>
+  <view class="chips">
+    <view wx:for="{{styles}}" wx:key="i" class="tab {{user.tank.style===item.i?'on':''}}" data-i="{{item.i}}" bindtap="setStyle">{{item.name}}</view>
+  </view>
+</view>

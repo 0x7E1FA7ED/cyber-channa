@@ -1,0 +1,97 @@
+const api=require('../../core/api.js');
+const {initCanvas,loop,render}=require('../../core/view.js');
+const assets=require('../../core/assets.js');
+const D=require('../../core/data.js');
+
+const tierOf=s=>D.tier(s);
+const itemName=id=>(D.items.find(q=>q.id===id)||{}).name||id;
+const canDrag=id=>D.groundDecor(id)&&!D.mounted(id);
+
+Page({
+  data:{loading:true,user:null,summary:null,fishTitle:'',tierKey:'',tierCn:'',
+    decorList:[],editing:-1,editSize:1,editDepth:.88,editDraggable:false,dirty:false,syncing:false,
+    styles:D.styles.map((s,i)=>({i,name:s.name})),canvasH:230,weekKm:'0.0'},
+
+  onLoad(){const w=(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()).windowWidth;this.setData({canvasH:Math.round(w*.62)})},
+
+  async onShow(){
+    try{
+      const d=await api.refresh();
+      if(!d.user.nickname||!d.user.fish){wx.navigateTo({url:'/pages/adopt/index'});return}
+      this.apply(d.user,d.summary);
+      await this.startView();
+    }catch(e){api.toastError(e)}
+    finally{this.setData({loading:false})}
+  },
+  onHide(){this.stopView()},
+  onUnload(){this.stopView()},
+
+  apply(user,summary){
+    const app=getApp();app.globalData.user=user;if(summary)app.globalData.summary=summary;
+    summary=summary||app.globalData.summary;
+    this.tank={...user.tank,decor:user.tank.decor.map(d=>({...d})),editing:this.data.editing};
+    const t=tierOf(user.fish.s),sp=D.species[user.fish.s];
+    this.setData({user,summary,fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,
+      weekKm:((summary.weekDistance||0)/1000).toFixed(1),
+      decorList:this.tank.decor.map((d,i)=>({i,id:d.id,name:itemName(d.id),fixed:!canDrag(d.id)})),dirty:false});
+  },
+
+  async startView(){
+    if(!this.view){this.view=await initCanvas(this,'#tank')}
+    const s=this.data.user.fish.s;
+    if(this.view.s!==s){try{Object.assign(this.view,await assets.fishImages(this.view.canvas,s),{s})}catch(e){console.warn('fish art not loaded',e)}}
+    this.stopView();
+    this.running=loop(this.view,(c,w,h,t)=>render.scene(c,w,h,this.tank.style,t,[this.data.user.fish],this.tank.decor,false,this.tank));
+  },
+  stopView(){if(this.running){this.running.stop();this.running=null}},
+
+  // Life support: buy a missing device (installs it directly).
+  async buyGear(e){
+    const id=e.currentTarget.dataset.id;
+    try{const d=await api.call('buy',{id});this.apply(d.user,d.summary);wx.showToast({title:'已安装',icon:'success'})}catch(err){api.toastError(err)}
+  },
+
+  async sync(){
+    if(this.data.syncing)return;this.setData({syncing:true});
+    try{
+      const d=await api.syncSteps();this.apply(d.user,d.summary);
+      const g=d.gain;
+      wx.showToast({icon:'none',title:g.coins||g.distance?`+${g.coins} 金币 · 游了 ${(g.distance/1000).toFixed(2)} km`:(d.lifeOK?'步数已是最新':'设备不齐，雷龙没有游动')});
+    }catch(e){api.toastError(e)}
+    finally{this.setData({syncing:false})}
+  },
+
+  // ---- decor editing (positions are local until saved) ----
+  pickDecor(e){
+    const i=Number(e.currentTarget.dataset.i),d=this.tank.decor[i];if(!d)return;
+    const editing=this.data.editing===i?-1:i;this.tank.editing=editing;
+    this.setData({editing,editSize:d.size,editDepth:d.y,editDraggable:canDrag(d.id)});
+  },
+  touchTank(e){
+    const i=this.data.editing,d=this.tank.decor[i];if(i<0||!d||!canDrag(d.id))return;
+    const p=e.touches[0],w=this.view.w,h=this.view.h,square=this.tank.style===2;
+    d.x=D.clamp((p.x/w-(square?.1398:.045))/(square?.6004:.79),.09,.91);
+    d.y=D.clamp(((p.y/h-.22)/.65-.76)*2+.58,.58,.94);
+    if(!this.data.dirty||Math.abs(this.data.editDepth-d.y)>.01)this.setData({dirty:true,editDepth:d.y});
+  },
+  sizeChange(e){const d=this.tank.decor[this.data.editing];if(d){d.size=e.detail.value;this.setData({dirty:true,editSize:d.size})}},
+  depthChange(e){const d=this.tank.decor[this.data.editing];if(d){d.y=e.detail.value;this.setData({dirty:true,editDepth:d.y})}},
+  async saveLayout(){
+    try{const d=await api.call('layout',{decor:this.tank.decor});this.tank.editing=-1;this.setData({editing:-1});this.apply(d.user);wx.showToast({title:'布局已保存',icon:'success'})}
+    catch(e){api.toastError(e)}
+  },
+  async removeDecor(){
+    const i=this.data.editing;if(i<0)return;
+    try{const d=await api.call('remove',{index:i});this.tank.editing=-1;this.setData({editing:-1});this.apply(d.user,d.summary)}catch(e){api.toastError(e)}
+  },
+  async setStyle(e){
+    const style=Number(e.currentTarget.dataset.i);if(style===this.tank.style)return;
+    try{const d=await api.call('setStyle',{style});this.apply(d.user)}catch(err){api.toastError(err)}
+  },
+  async rename(){
+    const m=await wx.showModal({title:'给雷龙取名',editable:true,placeholderText:'最多 18 个字'});
+    if(!m.confirm)return;
+    try{const d=await api.call('rename',{name:m.content||''});this.apply(d.user)}catch(e){api.toastError(e)}
+  },
+  goShop(){wx.switchTab({url:'/pages/shop/index'})},
+});
