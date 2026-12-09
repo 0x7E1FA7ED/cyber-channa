@@ -4,12 +4,12 @@ const assets=require('../../core/assets.js');
 const D=require('../../core/data.js');
 
 Page({
-  data:{tierOdds:D.tierOdds(),revealKey:0,tierEn:'',odds:'',sizeCls:'',bodyCm:0,step:'name',nickname:'',busy:false,fish:null,speciesName:'',tierKey:'',tierCn:'',stars:'',coins:0,cost:20,artError:''},
+  data:{reserve:0,rerollsLeft:0,tierOdds:D.tierOdds(),revealKey:0,tierEn:'',odds:'',sizeCls:'',bodyCm:0,step:'name',nickname:'',busy:false,fish:null,speciesName:'',tierKey:'',tierCn:'',stars:'',coins:0,cost:20,artError:''},
 
   onShow(){
     const g=getApp().globalData,u=g.user;
     if(g.rules)this.setData({cost:g.rules.rerollCost});
-    if(u)this.setData({coins:u.coins});
+    if(u)this.setData({coins:u.coins,reserve:u.reserve||0,rerollsLeft:u.rerollsLeft||0});
     if(u&&u.nickname)this.setData({nickname:u.nickname,step:'adopt'});
     if(u&&u.fish)this.reveal(u.fish);
   },
@@ -28,7 +28,7 @@ Page({
     try{const d=await api.call('adopt');this.keep(d.user);await this.reveal(d.user.fish)}
     catch(e){api.toastError(e)}finally{this.setData({busy:false})}
   },
-  keep(user){getApp().globalData.user=user;this.setData({coins:user.coins})},
+  keep(user){getApp().globalData.user=user;this.setData({coins:user.coins,reserve:user.reserve||0,rerollsLeft:user.rerollsLeft||0})},
 
   async reroll(){
     const m=await wx.showModal({title:'重抽雷龙',content:`花费 ${this.data.cost} 金币重新抽一条，当前这条会放生。`});

@@ -15,7 +15,12 @@ const confirmed=f=>!!(f&&f.confirmed);
 function publicFish(f){return f?{s:f.s,id:f.id,name:f.name||'',adoptedAt:f.adoptedAt,confirmed:confirmed(f)}:null}
 const tankInfo=s=>s==null||!D.styles[s]?null:{style:s,name:D.styles[s].name,en:D.styles[s].en,desc:D.styles[s].desc,
   kit:(D.styles[s].kit||[]).map(k=>{const it=D.items.find(i=>i.id===k.id);return it?it.name:k.id})};
-function publicUser(u){return {nickname:u.nickname,avatar:u.avatar,coins:u.coins,fish:publicFish(u.fish),tank:u.tank,ownedStyles:u.ownedStyles,bag:u.bag,titles:u.titles||[]}}
+// Coins kept back for the three required devices the player doesn't own yet (installed or in the bag),
+// so re-rolling the fish can never leave them unable to keep it alive.
+function gearReserve(u){const decor=(u.tank&&u.tank.decor)||[],bag=u.bag||{};
+  return D.requirements.reduce((a,[role,,id])=>decor.some(d=>D.gearRole(D.decorId(d))===role)||Object.keys(bag).some(k=>bag[k]>0&&D.gearRole(k)===role)?a:a+R.priceOf(id),0)}
+const rerollsLeft=u=>Math.max(0,Math.floor((u.coins-gearReserve(u))/R.RULES.rerollCost));
+function publicUser(u){return {nickname:u.nickname,avatar:u.avatar,coins:u.coins,reserve:gearReserve(u),rerollsLeft:rerollsLeft(u),fish:publicFish(u.fish),tank:u.tank,ownedStyles:u.ownedStyles,bag:u.bag,titles:u.titles||[]}}
 function addBag(u,id,n=1){u.bag[id]=(u.bag[id]||0)+n;if(u.bag[id]<=0)delete u.bag[id]}
 
 // Put an item into the tank, swapping out whatever holds the same one-per-tank slot.
@@ -86,7 +91,7 @@ const actions={
   async reroll(repo,u,ev,now,rand=Math.random){
     if(!u.fish)fail('NO_FISH','请先领养');
     if(confirmed(u.fish))fail('HAS_FISH','已经确认领养，不能再重抽');
-    const cost=R.RULES.rerollCost;if(u.coins<cost)fail('NO_COINS','金币不足，无法重抽');
+    const cost=R.RULES.rerollCost;if(u.coins-cost<gearReserve(u))fail('NO_COINS','要给水泵、滤材、加热棒留 '+gearReserve(u)+' 金币，不能再重抽了');
     u.coins-=cost;const s=D.pickSpecies(rand());
     u.fish={s,id:Math.floor(100000+rand()*900000),name:'',adoptedAt:now,confirmed:false};
     await saveUser(repo,u,now);

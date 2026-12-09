@@ -236,3 +236,13 @@ test('the PK closes Sunday 20:00: later steps earn coins but no distance, and th
   await settleWeek(repo,R.closedWeek(sunday),sunday);
   assert.equal((await run(repo,'s',{action:'lastWeek'},sunday)).week,'20261207');
 });
+
+test('re-rolls always leave enough coins for the three required devices',async()=>{
+  const repo=memRepo();await run(repo,'g',{action:'setProfile',nickname:'g'});
+  let d=await run(repo,'g',{action:'adopt'},T,()=>0.5);
+  const reserve=D.requirements.reduce((a,[,,id])=>a+R.priceOf(id),0);
+  assert.equal(d.user.reserve,reserve);
+  let n=0;while(true){try{d=await run(repo,'g',{action:'reroll'},T,()=>0.5);n++}catch(e){assert.equal(e.code,'NO_COINS');break}}
+  assert.equal(n,Math.floor((R.RULES.startCoins-reserve)/R.RULES.rerollCost));
+  assert.ok(d.user.coins>=reserve);assert.equal(d.user.rerollsLeft,0);
+});
