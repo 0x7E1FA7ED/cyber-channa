@@ -23,7 +23,7 @@
     </view>
   </view>
 </view>
-<scroll-view scroll-x class="tabs"><view wx:for="{{cats}}" wx:key="id" class="tab {{cat===item.id?'on':''}}" data-id="{{item.id}}" bindtap="pickCat">{{item.name}}</view></scroll-view>
+<scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll"><view wx:for="{{cats}}" wx:key="id" class="tab {{cat===item.id?'on':''}}" data-id="{{item.id}}" bindtap="pickCat">{{item.name}}</view></scroll-view>
 <view wx:if="{{cat==='bag'&&!list.length}}" class="card muted">背包是空的。被替换下来或收回的装饰会放在这里。</view>
 <view class="grid">
   <view class="item card {{item.inCart?'carted':''}}" wx:for="{{list}}" wx:key="id">

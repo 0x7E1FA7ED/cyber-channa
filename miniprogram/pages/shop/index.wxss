@@ -6,8 +6,8 @@
 .dropped{opacity:.45;text-decoration:line-through}
 .adjust{margin-top:10rpx}.grow{flex:1;margin:0 0 0 20rpx}
 .sum{margin-top:10rpx}.sum .btn{margin-left:10rpx}
-.grid{display:grid;grid-template-columns:1fr 1fr;padding:0 8rpx 30rpx}
-.item{margin:12rpx;padding:18rpx;display:flex;flex-direction:column;gap:10rpx}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:0 8rpx 30rpx}
+.item{min-width:0;box-sizing:border-box;margin:12rpx;padding:18rpx;display:flex;flex-direction:column;gap:10rpx}
 .carted{border-color:#8df2ff}
 .thumb{width:100%;height:180rpx;display:block;background:#172746;border-radius:10rpx}
 .name{font-weight:900}

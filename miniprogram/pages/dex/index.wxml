@@ -2,10 +2,10 @@
   <view><view class="muted">图鉴收集</view><view class="big">{{owned}} <text class="muted">/ {{total}}</text></view></view>
   <view class="muted note">第一版只能养一条，图鉴先展示全部 28 种和各自的领养概率。<text wx:if="{{artFailed}}">鱼的图片加载失败，请确认 assets 云函数已部署。</text></view>
 </view>
-<view class="tabs">
+<scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll">
   <view class="tab {{filter==='all'?'on':''}}" data-k="all" bindtap="pick">全部</view>
   <view wx:for="{{tiers}}" wx:key="key" class="tab {{filter===item.key?'on':''}}" data-k="{{item.key}}" bindtap="pick">{{item.cn}} {{item.pct}}</view>
-</view>
+</scroll-view>
 <view class="grid">
   <view wx:for="{{cards}}" wx:key="i" class="sp {{item.tierKey}} {{item.mine?'mine':''}}">
     <view class="spTop"><text>{{item.tierEn}}</text><text>{{item.stars}}</text></view>

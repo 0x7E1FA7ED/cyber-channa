@@ -9,6 +9,9 @@ page{background:linear-gradient(160deg,#17295b,#101438 70%);color:#f2f7ff;font-f
 .btn[disabled]{opacity:.5}
 .coin{color:#ffd76a;font-weight:900}
 .tabs{display:flex;gap:12rpx;padding:16rpx 24rpx;overflow-x:auto;white-space:nowrap}
+.hscroll{white-space:nowrap;padding:16rpx 0 16rpx 24rpx;box-sizing:border-box;width:100%}
+.hscroll .tab{display:inline-block;margin-right:12rpx}
+.hscroll .tab:last-child{margin-right:24rpx}
 .tab{padding:12rpx 22rpx;border-radius:999rpx;background:#24356b;border:2rpx solid #4a63ad;font-size:24rpx;flex:none}
 .tab.on{background:#25413d;border-color:#8df2ff;color:#d4fff1}
 .tier-common{color:#c8d7f8}.tier-rare{color:#8df2ff}.tier-epic{color:#d9a6ff}.tier-legend{color:#ffd76a}
