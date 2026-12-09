@@ -18,11 +18,19 @@
   <view class="rw"><text class="rwRank">其他</text><text class="rwVal">游满 3 km（3 万步）得 <text class="coin">200</text> 金币</text></view>
 </view>
 <view class="card prize" wx:if="{{prize&&(tab==='prize'||tab==='last')}}">
+  <view class="prizeRays"></view>
+  <view class="prizeRibbon"><text>★ 冠军限定 ★</text></view>
   <view class="prizeHead"><text class="prizeTag">{{tab==='prize'?'本周第一名奖励':'上周冠军获得'}}</text><text class="prizeEn">{{prize.en}}</text></view>
-  <canvas type="2d" id="prize" class="prizeCv"></canvas>
-  <view class="row"><text class="prizeName">{{prize.name}}</text><text class="muted">{{prize.desc}}</text></view>
-  <view class="muted" wx:if="{{prize.kit.length}}">附送：{{prize.kitText}}（放进背包）</view>
-  <view class="muted" wx:if="{{tab==='prize'}}">周日 20 点出结果，冠军直接换上这个鱼缸，并显示在比赛榜的快照里。</view>
+  <view class="prizeStage">
+    <canvas type="2d" id="prize" class="prizeCv"></canvas>
+    <view class="prizeShine"></view>
+    <text class="spark s1">✦</text><text class="spark s2">✦</text><text class="spark s3">✧</text><text class="spark s4">✦</text>
+    <view class="prizeBadge">LIMITED</view>
+  </view>
+  <view class="prizeRarity"><text class="rarChip">传说 ★★★★</text><text class="rarNote">每周全服只有 1 人能拿到</text></view>
+  <view class="prizeNameRow"><text class="prizeName">{{prize.name}}</text><text class="prizeDesc">{{prize.desc}}</text></view>
+  <view class="prizeKit" wx:if="{{prize.kit.length}}"><text class="kitT">附赠整套造景</text><text>{{prize.kitText}}</text></view>
+  <view class="muted prizeFoot" wx:if="{{tab==='prize'}}">周日 20 点出结果，冠军直接换上这个鱼缸，并显示在比赛榜的快照里。</view>
 </view>
 <view class="card remind" wx:if="{{tab==='week'&&remindOn!==null}}">
   <view class="row"><view><view class="remindT">周日 18:00 提醒我同步</view><view class="muted">PK 20 点截止，提前 2 小时发一条微信通知。每周要点一次。</view></view>
