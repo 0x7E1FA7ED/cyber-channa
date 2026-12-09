@@ -4,7 +4,7 @@ const assets=require('../../core/assets.js');
 const D=require('../../core/data.js');
 
 Page({
-  data:{reserve:0,rerollsLeft:0,tierOdds:D.tierOdds(),revealKey:0,tierEn:'',odds:'',sizeCls:'',bodyCm:0,step:'name',nickname:'',busy:false,fish:null,speciesName:'',tierKey:'',tierCn:'',stars:'',coins:0,cost:20,artError:''},
+  data:{reserve:0,rerollsLeft:0,tierOdds:D.tierOdds(),revealKey:0,tierEn:'',odds:'',sizeCls:'',bodyCm:0,step:'name',nickname:'',busy:false,fish:null,speciesName:'',tierKey:'',tierCn:'',stars:'',coins:0,cost:50,artError:''},
 
   onShow(){
     const g=getApp().globalData,u=g.user;
