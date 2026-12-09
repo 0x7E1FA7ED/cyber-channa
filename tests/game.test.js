@@ -66,10 +66,11 @@ test('buying installs; one-per-slot items swap the old one to the bag',async()=>
 
 test('studio checkout applies the whole cart and charges once',async()=>{
   const repo=memRepo();await run(repo,'a',{action:'setProfile',nickname:'阿龙'});await run(repo,'a',{action:'adopt'});await run(repo,'a',{action:'confirmAdopt'});
+  {const u=await repo.get('users','a');u.coins=1500;await repo.set('users','a',u)} // fixed budget for this test
   const cart=[{id:'gear-8',source:'buy'},{id:'gear-10',source:'buy'},{id:'gear-3',source:'buy'},{id:'led-1',source:'buy'},{id:'led-2',source:'buy'},{id:'rock-1',source:'buy',x:.3,y:.8,size:2}];
   const cost=R.priceOf('gear-8')+R.priceOf('gear-10')+R.priceOf('gear-3')+R.priceOf('led-2')+R.priceOf('rock-1'); // led-1 replaced in cart, not charged
   let r=await run(repo,'a',{action:'checkout',cart});
-  assert.equal(r.spent,cost);assert.equal(r.user.coins,R.RULES.startCoins-cost);assert.equal(r.summary.lifeOK,true);
+  assert.equal(r.spent,cost);assert.equal(r.user.coins,1500-cost);assert.equal(r.summary.lifeOK,true);
   assert.equal(r.user.tank.decor.length,5);const rock=r.user.tank.decor.find(d=>d.id==='rock-1');assert.equal(rock.size,2);assert.equal(rock.x,.3);
   r=await run(repo,'a',{action:'checkout',cart:[{id:'led-4',source:'buy'}]});assert.equal(r.user.bag['led-2'],1);
   r=await run(repo,'a',{action:'checkout',cart:[{id:'led-2',source:'bag'}]});assert.equal(r.spent,0);assert.equal(r.user.bag['led-4'],1);assert.ok(!r.user.bag['led-2']);
