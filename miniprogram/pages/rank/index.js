@@ -23,8 +23,13 @@ const tk=s=>D.species[s]?D.tier(s).key:'common';
 const PRIZE_DECOR=[{id:'gear-8',x:.86,y:.61,size:.8},{id:'gear-10',x:.72,y:.61,size:.8},{id:'gear-3',x:.94,y:.61,size:.8}]; // the three required devices only
 
 Page({
-  data:{tab:'week',list:[],me:null,last:null,prize:null,loading:false},
-  onShow(){this.load()},
+  data:{remindOn:null,tab:'week',list:[],me:null,last:null,prize:null,loading:false},
+  onShow(){this.load();this.refreshRemind()},
+  refreshRemind(){
+    const id=require('../../config.js').remindTmplId,u=getApp().globalData.user;
+    this.setData({remindOn:!id||/^YOUR_/.test(id)?null:!!(u&&u.remindWeek===R.weekKey(Date.now()))});
+  },
+  async remind(){const ok=await api.askRemind();if(ok)wx.showToast({title:'周日 18:00 提醒你',icon:'none'});this.refreshRemind()},
   onPullDownRefresh(){this.load().then(()=>wx.stopPullDownRefresh())},
   pick(e){this.setData({tab:e.currentTarget.dataset.tab,list:[],me:null,prize:null},()=>this.load())},
   async load(){

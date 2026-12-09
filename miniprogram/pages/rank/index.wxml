@@ -21,6 +21,10 @@
   <view class="muted" wx:if="{{prize.kit.length}}">附送：{{prize.kitText}}（放进背包）</view>
   <view class="muted" wx:if="{{tab==='week'}}">周日 20 点出结果，冠军直接换上这个鱼缸，并显示在比赛榜的快照里。</view>
 </view>
+<view class="card remind" wx:if="{{tab==='week'&&remindOn!==null}}">
+  <view class="row"><view><view class="remindT">周日 18:00 提醒我同步</view><view class="muted">PK 20 点截止，提前 2 小时发一条微信通知。每周要点一次。</view></view>
+  <button class="btn small {{remindOn?'':'primary'}}" bindtap="remind" disabled="{{remindOn}}">{{remindOn?'本周已订阅':'提醒我'}}</button></view>
+</view>
 <view class="card me" wx:if="{{me&&tab!=='last'}}"><view class="row"><text>我的排名</text><text class="coin">{{me.rank?'#'+me.rank:'未上榜'}} · {{me.value}}</text></view></view>
 <view class="card" wx:if="{{tab==='last'&&last}}">
   <view wx:if="{{!last.settled}}" class="muted">上周还没有结算。</view>

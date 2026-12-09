@@ -22,3 +22,5 @@
 .rwRank{flex:none;width:110rpx;font-weight:900}.rwVal{flex:1}
 .rw1{background:#5a4a2a;box-shadow:0 0 0 3rpx var(--coin)}.rw1 .rwRank{color:var(--coin)}.rw2 .rwRank{color:#e3e8f2}.rw3 .rwRank{color:#f0a76a}
 .note{margin-top:14rpx;line-height:1.6}
+.remindT{font-weight:900;margin-bottom:6rpx}
+.remind .btn{flex:none}

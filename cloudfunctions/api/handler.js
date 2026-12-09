@@ -28,7 +28,7 @@ function gearReserve(u){const decor=(u.tank&&u.tank.decor)||[],bag=u.bag||{};
 // nothing is saved when it fails).
 function keepReserve(u){const r=gearReserve(u);if(u.coins<r)fail('NEED_GEAR_COINS','要先给水泵、滤材、加热棒留 '+r+' 金币，先买齐必要设备吧')}
 const rerollsLeft=u=>Math.max(0,Math.floor((u.coins-gearReserve(u))/R.RULES.rerollCost));
-function publicUser(u){return {nickname:u.nickname,avatar:u.avatar,coins:u.coins,reserve:gearReserve(u),rerollsLeft:rerollsLeft(u),fish:publicFish(u.fish),tank:u.tank,ownedStyles:u.ownedStyles,bag:u.bag,titles:u.titles||[]}}
+function publicUser(u){return {remindWeek:u.remindWeek||null,nickname:u.nickname,avatar:u.avatar,coins:u.coins,reserve:gearReserve(u),rerollsLeft:rerollsLeft(u),fish:publicFish(u.fish),tank:u.tank,ownedStyles:u.ownedStyles,bag:u.bag,titles:u.titles||[]}}
 function addBag(u,id,n=1){u.bag[id]=(u.bag[id]||0)+n;if(u.bag[id]<=0)delete u.bag[id]}
 
 // Put an item into the tank, swapping out whatever holds the same one-per-tank slot.
@@ -75,6 +75,9 @@ const actions={
   // Switch between tanks the player owns (the starter tank plus any weekly champion rewards).
   async useTank(repo,u,ev,now){const s=Number(ev.style);if(!u.ownedStyles.includes(s))fail('NOT_OWNED','还没有这个鱼缸，拿下周冠军才能获得');
     u.tank.style=s;await saveUser(repo,u,now);return {user:publicUser(u)}},
+
+  // The player accepted this week's one-time PK reminder (WeChat subscription messages are one send per accept).
+  async remindMe(repo,u,ev,now){u.remindWeek=R.weekKey(now);await saveUser(repo,u,now);return {remindWeek:u.remindWeek}},
 
   async login(repo,u,ev,now){return {user:publicUser(u),summary:await summary(repo,u,now),rules:R.RULES}},
 
@@ -267,6 +270,18 @@ async function settleWeek(repo,week,now){
   return {week,players:results.length};
 }
 
+// Sunday reminder: everyone who asked for it this week, before the PK closes. send(openid,deadlineText) does the WeChat call.
+async function remindWeek(repo,now,send){
+  const week=R.weekKey(now),cut=R.weekCutoff(week);if(now>=cut)return {week,sent:0,skipped:'closed'};
+  const d=new Date(cut+R.RULES.tzOffsetMinutes*60000),p=n=>String(n).padStart(2,'0');
+  const deadline=`${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  const users=await repo.all('users',{remindWeek:week});let sent=0;
+  for(const u of users){if(u.remindSent===week)continue;
+    try{await send(u.openid,deadline);sent++}catch(e){console.warn('[remind]',u.openid,e&&(e.errCode||e.message))}
+    u.remindSent=week;await repo.set('users',u.openid,u)}
+  return {week,sent};
+}
+
 async function handle(repo,openid,ev,now=Date.now(),rand=Math.random){
   const fn=actions[ev&&ev.action];if(!fn)fail('BAD_ACTION','未知操作');
   if(!openid)fail('NO_USER','未登录');
@@ -274,4 +289,4 @@ async function handle(repo,openid,ev,now=Date.now(),rand=Math.random){
   return fn(repo,u,ev,now,rand);
 }
 
-module.exports={handle,settleWeek,actions,GameError,setTextCheck};
+module.exports={handle,settleWeek,remindWeek,actions,GameError,setTextCheck};

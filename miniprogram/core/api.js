@@ -46,4 +46,17 @@ async function refresh(){
   return d;
 }
 
-module.exports={call,toastError,syncSteps,refresh};
+// Ask for this week's Sunday 18:00 PK reminder. Must run inside a tap handler (WeChat rule). Quietly does nothing
+// without a configured template or if the player declines.
+async function askRemind(){
+  const id=require('../config.js').remindTmplId;if(!id||/^YOUR_/.test(id))return false;
+  const g=getApp().globalData,R=require('./rules.js');
+  if(g.user&&g.user.remindWeek===R.weekKey(Date.now()))return true;
+  try{
+    const r=await new Promise((ok,no)=>wx.requestSubscribeMessage({tmplIds:[id],success:ok,fail:no}));
+    if(r[id]!=='accept')return false;
+    await call('remindMe');if(g.user)g.user.remindWeek=R.weekKey(Date.now());return true;
+  }catch(e){console.warn('[remind]',e);return false}
+}
+
+module.exports={call,toastError,syncSteps,refresh,askRemind};

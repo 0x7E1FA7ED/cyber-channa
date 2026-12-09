@@ -1,7 +1,8 @@
 const cloud=require('wx-server-sdk');
 cloud.init({env:cloud.DYNAMIC_CURRENT_ENV});
 const db=cloud.database(),_=db.command;
-const {handle,settleWeek,setTextCheck}=require('./handler.js');
+const {handle,settleWeek,remindWeek,setTextCheck}=require('./handler.js');
+const REMIND=require('./remind.config.js');
 // WeChat content security check (required for user-written names). Fails open if the API itself errors,
 // so a misconfigured permission doesn't lock players out; a 'risky'/'review' verdict rejects.
 setTextCheck(async(content,openid)=>{
@@ -31,7 +32,15 @@ exports.main=async(event)=>{
   const {OPENID}=cloud.getWXContext();
   // Timer trigger (see config.json): settle the week's PK every Sunday 20:00 Beijing time.
   // closedWeek() also covers a late or retried run (e.g. Monday): it settles the week that has closed. settleWeek is idempotent.
-  if(event&&event.Type==='Timer'&&!OPENID)return settleWeek(repo,R.closedWeek(Date.now()),Date.now());
+  if(event&&event.Type==='Timer'&&!OPENID){
+    // Sunday 18:00: PK reminder to players who subscribed this week.
+    if(event.TriggerName==='weeklyRemind'){
+      if(/^YOUR_/.test(REMIND.tmplId))return {skipped:'no template'};
+      return remindWeek(repo,Date.now(),(openid,deadline)=>cloud.openapi.subscribeMessage.send({touser:openid,templateId:REMIND.tmplId,page:REMIND.page,
+        miniprogramState:'formal',data:Object.fromEntries(Object.entries(REMIND.data).map(([k,v])=>[k,{value:String(v).replace('{deadline}',deadline)}]))}));
+    }
+    return settleWeek(repo,R.closedWeek(Date.now()),Date.now());
+  }
   try{return {ok:true,data:await handle(repo,OPENID,event)}}
   catch(e){if(e.code)return {ok:false,code:e.code,message:e.message};console.error(e);return {ok:false,code:'SERVER',message:'服务器出错：'+String(e&&(e.errMsg||e.message)||e).slice(0,200)}}
 };

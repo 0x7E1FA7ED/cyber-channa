@@ -267,3 +267,14 @@ test('names that fail the content check are rejected',async()=>{
     assert.equal((await run(repo,'t',{action:'setProfile',nickname:'好名字'})).user.nickname,'好名字');
   }finally{setTextCheck(async()=>true)}
 });
+
+test('Sunday reminder goes once to players who subscribed this week, and not after the close',async()=>{
+  const {remindWeek}=require('../cloudfunctions/api/handler.js');
+  const repo=memRepo();await run(repo,'a',{action:'login'});await run(repo,'b',{action:'login'});
+  await run(repo,'a',{action:'remindMe'});
+  const sunday18=Date.parse('2026-12-13T10:00:00Z'),sent=[];
+  const r=await remindWeek(repo,sunday18,async(o,d)=>sent.push([o,d]));
+  assert.equal(r.sent,1);assert.deepEqual(sent,[['a','2026-12-13 20:00']]);
+  assert.equal((await remindWeek(repo,sunday18,async()=>{throw new Error('dup')})).sent,0);
+  assert.equal((await remindWeek(repo,Date.parse('2026-12-13T12:30:00Z'),async()=>{})).skipped,'closed');
+});

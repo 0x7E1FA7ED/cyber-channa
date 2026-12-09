@@ -83,7 +83,7 @@ Page({
     }catch(e){console.warn('[reward]',e)}
   },
   async sync(){
-    if(this.data.syncing)return;this.setData({syncing:true});
+    if(this.data.syncing)return;api.askRemind();this.setData({syncing:true});
     try{
       const d=await api.syncSteps();this.apply(d.user,d.summary);
       const g=d.gain;
