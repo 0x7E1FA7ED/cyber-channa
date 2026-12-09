@@ -26,8 +26,13 @@ Page({
     }catch(e){api.toastError(e)}
     finally{this.setData({loading:false})}
   },
-  prev(){if(this.data.r)this.load(this.data.r.prevWeek)},
-  next(){if(this.data.r&&this.data.r.nextWeek)this.load(this.data.r.nextWeek)},
+  // Week paging: show a loader so the tap is visibly acknowledged while the cloud call runs.
+  async go(week){
+    if(this.paging||!week)return;this.paging=true;wx.showLoading({title:'加载中'});
+    try{await this.load(week)}finally{this.paging=false;wx.hideLoading()}
+  },
+  prev(){if(this.data.r)this.go(this.data.r.prevWeek)},
+  next(){if(this.data.r&&this.data.r.nextWeek)this.go(this.data.r.nextWeek)},
   pick(e){const i=Number(e.currentTarget.dataset.i);this.setData({sel:i,detail:this.data.bars[i]})},
   async sync(){
     if(this.data.syncing)return;this.setData({syncing:true});

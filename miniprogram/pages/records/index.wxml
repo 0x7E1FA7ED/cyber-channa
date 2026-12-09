@@ -1,9 +1,9 @@
 <view class="wrap" wx:if="{{r}}">
   <view class="eyebrow head">STEP LOG</view>
   <view class="weekbar card">
-    <view class="arrow" bindtap="prev">‹</view>
+    <view class="arrow" hover-class="arrowDown" catchtap="prev">‹</view>
     <view class="wk"><view class="range num">{{r.range}}</view><view class="muted">{{r.current?'本周':'历史'}}</view></view>
-    <view class="arrow {{r.nextWeek?'':'off'}}" bindtap="next">›</view>
+    <view class="arrow {{r.nextWeek?'':'off'}}" hover-class="{{r.nextWeek?'arrowDown':''}}" catchtap="next">›</view>
   </view>
 
   <view class="card">

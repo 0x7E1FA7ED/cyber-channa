@@ -154,11 +154,12 @@ const actions={
     if(!confirmed(u.fish))fail('NO_FISH','确认领养雷龙后才能记录步数');
     const list=ev.weRunData&&ev.weRunData.data&&ev.weRunData.data.stepInfoList;
     if(!Array.isArray(list))fail('NO_WERUN','没有拿到微信运动数据');
-    const week=R.weekKey(now),today=R.dayKey(now),firstDay=R.dayKey(u.fish.adoptedAt),ok=D.lifeOK(u.tank.decor);
+    // Every day of the current week counts, including days before the fish was adopted.
+    const week=R.weekKey(now),today=R.dayKey(now),ok=D.lifeOK(u.tank.decor);
     let coins=0,distance=0,flagged=false;
     for(const e of list){
       const ts=Number(e.timestamp)*1000,day=R.dayKey(ts);
-      if(R.weekKey(ts)!==week||day<firstDay||day>today)continue;
+      if(R.weekKey(ts)!==week||day>today)continue;
       const id=u.openid+'_'+day,old=await repo.get('steps',id);
       const rec=R.applySteps(old,e.step,ok);
       flagged=flagged||rec.flagged;

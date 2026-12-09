@@ -37,3 +37,5 @@
 .progress{height:22rpx;border-radius:6rpx;background:#24264a;border:4rpx solid var(--ink)}
 .fill{background:var(--pink);box-shadow:inset 0 -6rpx 0 #c2405d}
 .arrow{border:4rpx solid var(--ink);background:var(--panel2);box-shadow:0 5rpx 0 var(--ink)}
+.arrowDown{transform:translateY(4rpx);box-shadow:0 1rpx 0 var(--ink)}
+.arrow{position:relative;z-index:2}

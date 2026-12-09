@@ -52,6 +52,9 @@ function applySteps(rec,rawSteps,lifeOK){
     out.counted=now;out.coins=rec.coins+coinGain;out.distance=round1(rec.distance+distGain);
     out.gain={coins:coinGain,distance:distGain};
   }
+  // Distance can never exceed counted steps × metersPerStep (fixes records synced under an older, larger rate).
+  const cap=round1(out.counted*RULES.metersPerStep);
+  if(out.distance>cap){out.gain.distance=round1(out.gain.distance-(out.distance-cap));out.distance=cap}
   return out;
 }
 

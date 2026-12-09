@@ -110,10 +110,24 @@ test('without all three devices steps still earn coins but the fish does not swi
   assert.deepEqual(r.gain,{coins:100,distance:0});assert.equal(r.lifeOK,false);
 });
 
-test('steps from before adoption, last week, or the future are ignored',async()=>{
-  const repo=memRepo();await readyPlayer(repo,'a'); // adopted Monday of this week
+test('steps from last week or the future are ignored; earlier days this week count',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a');
   const r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(-3),9000],[day(-7),9000],[day(1),9000],[day(-1),1000]])});
   assert.deepEqual(r.gain,{coins:10,distance:100});
+  // A fish adopted today still gets Monday's and Tuesday's steps.
+  await run(repo,'n',{action:'setProfile',nickname:'新'});await run(repo,'n',{action:'adopt'},T,()=>0.5);await run(repo,'n',{action:'confirmAdopt'},T);
+  for(const [,,gid] of D.requirements)await run(repo,'n',{action:'buy',id:gid});
+  const n=await run(repo,'n',{action:'syncSteps',weRunData:werun([[day(-2),3000],[day(-1),2000]])});
+  assert.deepEqual(n.gain,{coins:50,distance:500});
+});
+
+test('distance stored under an older, larger rate is corrected on the next sync',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'o');
+  await run(repo,'o',{action:'syncSteps',weRunData:werun([[day(0),1356]])});
+  const id='o_'+R.dayKey(T),rec=await repo.get('steps',id);rec.distance=949.2;await repo.set('steps',id,rec);
+  const wk=await repo.get('weeks','o_'+R.weekKey(T));wk.distance=949.2;await repo.set('weeks','o_'+R.weekKey(T),wk);
+  await run(repo,'o',{action:'syncSteps',weRunData:werun([[day(0),1400]])});
+  assert.equal((await repo.get('steps',id)).distance,140);assert.equal((await repo.get('weeks','o_'+R.weekKey(T))).distance,140);
 });
 
 test('daily and weekly leaderboards rank players',async()=>{
@@ -181,7 +195,7 @@ test('the weekly champion wins a tank: week one is the 溪流缸 (rectangular), 
   await settleWeek(repo,R.prevWeekKey(monday),monday);
   const a=(await run(repo,'a',{action:'login'},monday)).user,b=(await run(repo,'b',{action:'login'},monday)).user;
   assert.equal(a.tank.style,3);assert.deepEqual(a.ownedStyles,[2,3]);
-  assert.equal(a.bag['wood-3'],1);assert.equal(a.bag['rock'],1);assert.equal(a.bag['plant-7'],1);assert.equal(b.tank.style,2);
+  assert.equal(a.bag['wood-3'],1);assert.equal(a.bag['rock'],1);assert.equal(a.bag['plant-7'],1);assert.equal(a.bag['sand-6'],1);assert.equal(b.tank.style,2);
   const lw=await run(repo,'a',{action:'lastWeek'},monday);assert.equal(lw.mine.tank.name,'溪流缸');assert.equal(lw.tankReward.style,3);
   assert.equal((await run(repo,'a',{action:'weeklyRank'},monday)).tankReward.style,0);
   assert.equal(R.tankRewardFor(0,[2,3]),0);assert.equal(R.tankRewardFor(0,[2,1,0,3]),null);
