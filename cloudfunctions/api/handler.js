@@ -247,11 +247,9 @@ const actions={
 async function settleWeek(repo,week,now){
   if(await repo.get('settlements',week))return {week,skipped:true};
   const entries=await repo.all('weeks',{week});
-  const month=week.slice(0,6);
   const users=new Map();
   for(const e of entries){const u=await repo.get('users',e.openid);if(u)users.set(e.openid,u)}
-  const withTitles=entries.map(e=>({...e,titlesThisMonth:((users.get(e.openid)||{}).titles||[]).filter(t=>String(t.week).slice(0,6)===month).length}));
-  const results=R.weeklyRewards(withTitles);
+  const results=R.weeklyRewards(entries);
   // The week's champion also wins a tank style, which is equipped straight away.
   const nth=await repo.count('settlements',{});let tankReward=null;
   for(const r of results){

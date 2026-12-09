@@ -12,7 +12,7 @@
   <view class="rw rw2"><text class="rwRank">第 2 名</text><text class="rwVal"><text class="coin">800</text> 金币</text></view>
   <view class="rw rw3"><text class="rwRank">第 3 名</text><text class="rwVal"><text class="coin">500</text> 金币</text></view>
   <view class="rw"><text class="rwRank">其他</text><text class="rwVal">游满 3 km（3 万步）得 <text class="coin">200</text> 金币</text></view>
-  <view class="muted note">当天步数超过 4 万会被标记复核，不能拿周冠军；每人每月最多拿 2 次周冠军。</view>
+  <view class="muted note">当天步数超过 4 万会被标记复核，复核前不能拿周冠军。</view>
 </view>
 <view class="card prize" wx:if="{{prize&&tab!=='day'}}">
   <view class="prizeHead"><text class="prizeTag">{{tab==='week'?'本周第一名奖励':'上周冠军获得'}}</text><text class="prizeEn">{{prize.en}}</text></view>

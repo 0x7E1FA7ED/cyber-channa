@@ -20,7 +20,6 @@ const RULES={
   weeklyTargetKm:3,         // = 50,000 counted steps per week
   dailyGoal:10000,          // shown on the records chart: 10,000 steps = 1 km of swimming
   rewards:{first:1000,second:800,third:500,target:200}, // first also wins the weekly tank; target bonus only for ranks 4+
-  maxTitlesPerMonth:2,      // anti-monopoly for weekly champion (est.)
 };
 
 const pad=n=>String(n).padStart(2,'0');
@@ -64,12 +63,12 @@ function applySteps(rec,rawSteps,lifeOK){
   return out;
 }
 
-// entries: [{openid, distance, flagged, titlesThisMonth}] for one week.
+// entries: [{openid, distance, flagged}] for one week.
 // Returns [{openid, rank, coins, title}] — ranks over everyone with distance > 0.
 function weeklyRewards(entries){
   const R=RULES.rewards;
   const list=entries.filter(e=>e.distance>0).sort((a,b)=>b.distance-a.distance||String(a.openid).localeCompare(String(b.openid)));
-  let champion=list.find(e=>!e.flagged&&(e.titlesThisMonth||0)<RULES.maxTitlesPerMonth);
+  let champion=list.find(e=>!e.flagged); // flagged (unreviewed) step counts can't take the title
   return list.map((e,i)=>{
     const rank=i+1;let coins=0;
     if(rank===1)coins=R.first;else if(rank===2)coins=R.second;else if(rank===3)coins=R.third;
