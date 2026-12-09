@@ -68,7 +68,7 @@
   <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll">
     <view wx:for="{{myTanks}}" wx:key="style" class="tab {{user.tank.style===item.style?'on':''}}" data-s="{{item.style}}" bindtap="useTank">{{item.name}}</view>
   </scroll-view>
-  <view class="muted">新鱼缸是每周 PK 第一名的奖励，去「每周比赛」看看本周奖品。</view>
+  <view class="muted">新鱼缸是每周 PK 第一名的奖励，去「每周PK」看看本周奖品。</view>
 </view>
 
 </block>

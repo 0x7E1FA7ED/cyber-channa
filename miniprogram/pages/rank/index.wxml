@@ -1,9 +1,19 @@
 <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll">
-  <view class="tab {{tab==='day'?'on':''}}" data-tab="day" bindtap="pick">今日步数</view>
   <view class="tab {{tab==='week'?'on':''}}" data-tab="week" bindtap="pick">本周 PK</view>
+  <view class="tab {{tab==='day'?'on':''}}" data-tab="day" bindtap="pick">今日步数</view>
   <view class="tab {{tab==='last'?'on':''}}" data-tab="last" bindtap="pick">上周结果</view>
 </scroll-view>
-<view class="card" wx:if="{{tab==='week'}}"><view class="muted">按雷龙本周游动距离排名，周日 24 点结算。第 1 名 1,000 金币 + 限定鱼缸 +「周冠军」称号，第 2 名 800，第 3 名 500；其余玩家游满 3 km（3 万步）得 200。</view></view>
+<view class="card rules" wx:if="{{tab==='week'}}">
+  <view class="card-title">本周 PK 规则</view>
+  <view class="rule"><text class="ruleK">比赛时间</text><text>周一 0 点 – 周日 24 点（北京时间），周日 24 点结算</text></view>
+  <view class="rule"><text class="ruleK">怎么比</text><text>比雷龙本周的游动距离：1 步 = 0.1 米，要装齐水泵、滤材、加热棒才算数</text></view>
+  <view class="card-title sub2">奖励</view>
+  <view class="rw rw1"><text class="rwRank">第 1 名</text><text class="rwVal"><text class="coin">1,000</text> 金币 + 限定鱼缸 +「周冠军」</text></view>
+  <view class="rw rw2"><text class="rwRank">第 2 名</text><text class="rwVal"><text class="coin">800</text> 金币</text></view>
+  <view class="rw rw3"><text class="rwRank">第 3 名</text><text class="rwVal"><text class="coin">500</text> 金币</text></view>
+  <view class="rw"><text class="rwRank">其他</text><text class="rwVal">游满 3 km（3 万步）得 <text class="coin">200</text> 金币</text></view>
+  <view class="muted note">当天步数超过 4 万会被标记复核，不能拿周冠军；每人每月最多拿 2 次周冠军。</view>
+</view>
 <view class="card prize" wx:if="{{prize&&tab!=='day'}}">
   <view class="prizeHead"><text class="prizeTag">{{tab==='week'?'本周第一名奖励':'上周冠军获得'}}</text><text class="prizeEn">{{prize.en}}</text></view>
   <canvas type="2d" id="prize" class="prizeCv"></canvas>

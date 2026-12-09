@@ -23,7 +23,7 @@ const tk=s=>D.species[s]?D.tier(s).key:'common';
 const PRIZE_DECOR=[{id:'gear-8',x:.86,y:.61,size:.8},{id:'gear-10',x:.72,y:.61,size:.8},{id:'gear-3',x:.94,y:.61,size:.8}]; // the three required devices only
 
 Page({
-  data:{tab:'day',list:[],me:null,last:null,prize:null,loading:false},
+  data:{tab:'week',list:[],me:null,last:null,prize:null,loading:false},
   onShow(){this.load()},
   onPullDownRefresh(){this.load().then(()=>wx.stopPullDownRefresh())},
   pick(e){this.setData({tab:e.currentTarget.dataset.tab,list:[],me:null,prize:null},()=>this.load())},

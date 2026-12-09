@@ -16,3 +16,9 @@
 .prizeCv{border:4rpx solid var(--ink)}
 .mine{background:#4d5a8a}
 .rk{text-shadow:0 3rpx 0 var(--ink)}
+.rule{display:flex;gap:16rpx;padding:8rpx 0;line-height:1.5}.ruleK{flex:none;width:130rpx;color:var(--muted)}
+.sub2{margin-top:18rpx;font-size:26rpx}
+.rw{display:flex;align-items:center;gap:16rpx;padding:14rpx 16rpx;margin:10rpx 0;background:#33365e;border:4rpx solid var(--ink);border-radius:8rpx}
+.rwRank{flex:none;width:110rpx;font-weight:900}.rwVal{flex:1}
+.rw1{background:#5a4a2a;box-shadow:0 0 0 3rpx var(--coin)}.rw1 .rwRank{color:var(--coin)}.rw2 .rwRank{color:#e3e8f2}.rw3 .rwRank{color:#f0a76a}
+.note{margin-top:14rpx;line-height:1.6}
