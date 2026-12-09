@@ -8,15 +8,15 @@
     "pages/rank/index"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#05070a",
+    "navigationBarBackgroundColor": "#2d3052",
     "navigationBarTextStyle": "white",
     "navigationBarTitleText": "赛博雷龙鱼缸",
-    "backgroundColor": "#05070a"
+    "backgroundColor": "#2d3052"
   },
   "tabBar": {
-    "color": "#5d6a72",
-    "selectedColor": "#3cf2c2",
-    "backgroundColor": "#05070a",
+    "color": "#a9a7d6",
+    "selectedColor": "#7dffb4",
+    "backgroundColor": "#1f2140",
     "borderStyle": "black",
     "list": [
       {

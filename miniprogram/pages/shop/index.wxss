@@ -1,4 +1,4 @@
-.studio{position:sticky;top:0;z-index:9;background:#05070af2;border-bottom:1rpx solid var(--line2);padding-bottom:14rpx}
+.studio{position:sticky;top:0;z-index:9;background:#2d3052f2;border-bottom:1rpx solid var(--line2);padding-bottom:14rpx}
 .head{padding:16rpx 24rpx 8rpx}.h{font-size:34rpx;font-weight:800}
 .preview{width:100%;display:block}
 .cart{padding:8rpx 24rpx 0}
@@ -8,9 +8,11 @@
 .sum{margin-top:10rpx}.sum .btn{margin-left:10rpx}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:0 8rpx 30rpx}
 .item{min-width:0;box-sizing:border-box;margin:12rpx;padding:18rpx;display:flex;flex-direction:column;gap:10rpx}
-.carted{border-color:var(--neon);box-shadow:0 0 24rpx #3cf2c233}
-.thumb{width:100%;height:180rpx;display:block;background:#070b0f;border:1rpx solid var(--line);border-radius:12rpx}
+.carted{border-color:var(--neon);box-shadow:0 0 24rpx #7dffb433}
+.thumb{width:100%;height:180rpx;display:block;background:#24264a;border:4rpx solid var(--ink);border-radius:12rpx}
 .name{font-weight:900}
 .req,.inst{margin-left:10rpx;font-size:20rpx;border-radius:6rpx;padding:2rpx 8rpx}
-.req{color:#021a14;background:var(--neon)}.inst{color:var(--neon);border:1rpx solid var(--neon)}
+.req{color:#15162b;background:var(--neon)}.inst{color:var(--neon);border:1rpx solid var(--neon)}
 .desc{font-size:22rpx;min-height:60rpx}
+.carted{border-color:var(--neon);box-shadow:inset 0 6rpx 0 var(--hi),0 8rpx 0 var(--ink),0 0 0 4rpx var(--neon)}
+.studio{border-bottom:5rpx solid var(--ink)}

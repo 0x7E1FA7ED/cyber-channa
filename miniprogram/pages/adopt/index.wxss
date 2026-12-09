@@ -2,7 +2,7 @@
 .eyebrow{color:var(--neon);font-weight:900;letter-spacing:6rpx;font-size:22rpx}
 .h1{font-size:48rpx;font-weight:950;margin:12rpx 0 20rpx}
 .p{line-height:1.7;margin-bottom:32rpx}
-.input{background:#070b0f;border:1rpx solid var(--line2);border-radius:12rpx;padding:20rpx;margin-bottom:32rpx;color:#fff}
+.input{background:#24264a;border:4rpx solid var(--ink);border-radius:12rpx;padding:20rpx;margin-bottom:32rpx;color:#fff}
 .wide{width:100%}
 .egg{font-size:160rpx;text-align:center;margin:40rpx 0;color:var(--neon)}
 .portrait{width:100%;height:340rpx;display:block}
@@ -14,14 +14,14 @@
 .odds{display:grid;grid-template-columns:repeat(4,1fr);gap:12rpx;margin-bottom:10rpx}
 .oddsCell{text-align:center;padding:16rpx 6rpx;border-radius:12rpx;background:var(--panel);border:2rpx solid var(--rarity)}
 .oddsPct{font-size:32rpx;font-weight:950;color:var(--rarity)}.oddsName{font-size:20rpx;color:var(--muted);margin-top:4rpx}
-.common{--rarity:#a9b8c9;--glow:#a9b8c933;--shade:#121a22;--deep:#0a0f14}
-.rare{--rarity:#5ee8ff;--glow:#5ee8ff55;--shade:#0b2230;--deep:#071118}
-.epic{--rarity:#c79bff;--glow:#c79bff66;--shade:#1c1230;--deep:#0c0817}
-.legend{--rarity:#ffd25e;--glow:#ffd25e77;--shade:#2a1f0a;--deep:#120d05}
+.common{--rarity:#d3dbe8;--glow:#d3dbe833;--shade:#4a5274;--deep:#363c5c}
+.rare{--rarity:#6fd3ff;--glow:#6fd3ff55;--shade:#2f5a80;--deep:#273f66}
+.epic{--rarity:#d6a8ff;--glow:#d6a8ff66;--shade:#57418a;--deep:#3b3066}
+.legend{--rarity:#ffd84d;--glow:#ffd84d77;--shade:#6e5626;--deep:#4a3a1e}
 .reveal{text-align:center;border:3rpx solid var(--rarity);border-radius:24rpx;padding:20rpx;background:linear-gradient(160deg,var(--shade),var(--deep));box-shadow:0 0 50rpx var(--glow);margin-bottom:28rpx}
 .revealTop{display:flex;justify-content:space-between;color:var(--rarity);font-weight:950;font-size:22rpx;letter-spacing:4rpx;padding:0 10rpx}
 .revealTitle{font-size:60rpx;font-weight:1000;color:var(--rarity);text-shadow:0 6rpx #000,0 0 30rpx var(--glow);margin:6rpx 0 14rpx}
-.drawArt{position:relative;height:380rpx;border-radius:16rpx;overflow:hidden;border:2rpx solid var(--rarity);background:radial-gradient(ellipse,var(--glow),#05070a 70%)}
+.drawArt{position:relative;height:380rpx;border-radius:16rpx;overflow:hidden;border:2rpx solid var(--rarity);background:radial-gradient(ellipse,var(--glow),#24264a 70%)}
 .revealRays{position:absolute;width:180%;height:0;padding-bottom:180%;left:-40%;top:50%;transform:translateY(-50%);background:repeating-conic-gradient(from 0deg,#ffffff24 0 10deg,transparent 10deg 27deg);-webkit-mask-image:radial-gradient(circle,#000,transparent 57%);animation:rays 15s linear infinite}
 .common .revealRays{opacity:.45}
 .sparkles{position:absolute;inset:0;pointer-events:none}
@@ -30,7 +30,7 @@
 .common .sparkles{display:none}
 .portrait{position:relative;width:100%;height:380rpx;display:block}
 .pop0{animation:fishReveal0 .65s cubic-bezier(.15,.8,.35,1.2) both}.pop1{animation:fishReveal1 .65s cubic-bezier(.15,.8,.35,1.2) both}
-.revealBadge{position:absolute;bottom:16rpx;left:50%;transform:translateX(-50%);background:#05070ae6;color:var(--rarity);border:2rpx solid var(--rarity);padding:6rpx 24rpx;font-weight:950;letter-spacing:6rpx;border-radius:10rpx;font-size:24rpx}
+.revealBadge{position:absolute;bottom:16rpx;left:50%;transform:translateX(-50%);background:#2d3052f2;color:var(--rarity);border:2rpx solid var(--rarity);padding:6rpx 24rpx;font-weight:950;letter-spacing:6rpx;border-radius:10rpx;font-size:24rpx}
 .probability{margin-top:12rpx;color:var(--muted);font-size:24rpx}
 .prob{display:inline-block;font-size:56rpx;font-weight:1000;color:var(--rarity);text-shadow:0 0 24rpx var(--glow);margin-left:8rpx;animation:probReveal .5s ease-out both}
 .legend .prob{font-size:72rpx}
@@ -40,3 +40,7 @@
 @keyframes fishReveal1{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
 @keyframes twinkle{0%{opacity:.1}100%{opacity:1}}
 @keyframes probReveal{from{transform:scale(.6)}to{transform:scale(1)}}
+.reveal{border:5rpx solid var(--ink);box-shadow:0 0 0 4rpx var(--rarity),0 10rpx 0 4rpx var(--ink),0 0 50rpx var(--glow)}
+.drawArt{border:4rpx solid var(--ink)}
+.oddsCell{border:4rpx solid var(--ink);box-shadow:inset 0 -6rpx 0 var(--deep),0 5rpx 0 var(--ink)}
+.input{background:#24264a;border:4rpx solid var(--ink)}

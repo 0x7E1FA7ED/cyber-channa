@@ -6,11 +6,15 @@
 .actions{margin-top:12rpx;justify-content:flex-end}
 .gear{margin-top:14rpx}
 .warn{border-color:#ffb54755;background:linear-gradient(180deg,#1d150b,var(--panel))}.warn .card-title{color:var(--amber)}
-.ok{border-color:#3cf2c244}.ok .card-title{color:var(--neon)}
+.ok{border-color:#7dffb444}.ok .card-title{color:var(--neon)}
 .stats{display:flex;justify-content:space-between;text-align:center;margin:8rpx 0 16rpx}
 .stats>view{flex:1}
-.big{font-size:44rpx;font-weight:700;color:var(--text);font-family:"DIN Alternate","Roboto Mono",Menlo,monospace}
+.big{font-size:44rpx;font-weight:700;color:var(--text);font-family:"Pix","DIN Alternate","Roboto Mono",Menlo,monospace}
 .chips{display:flex;flex-wrap:wrap;gap:12rpx}
 .sub{margin-top:20rpx;font-size:26rpx}
 .errmsg{margin-bottom:20rpx;line-height:1.6;word-break:break-all}
 .gearAll{margin-top:16rpx}
+.warn{background:#5a4430;border-color:var(--ink);box-shadow:inset 0 6rpx 0 #7a5e40,0 8rpx 0 var(--ink)}.warn .card-title{color:var(--amber)}
+.ok .card-title{color:var(--neon)}
+.tank{border-top:5rpx solid var(--ink);border-bottom:5rpx solid var(--ink)}
+.fish-name{text-shadow:0 4rpx 0 var(--ink)}
