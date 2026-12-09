@@ -1,6 +1,14 @@
 // Thin client for the `api` cloud function. All game state lives on the server.
+// Turn platform errors into something a developer can act on.
+function platformError(e){
+  const m=String((e&&(e.errMsg||e.message))||e);
+  let msg='云函数调用失败：'+m;
+  if(/-501000|FunctionName|function not found|FUNCTION_NOT_FOUND/i.test(m))msg='云函数 api 还没部署：在开发者工具里右键 cloudfunctions/api →「上传并部署：云端安装依赖」';
+  else if(/env|INVALID_ENV|-501001/i.test(m))msg='云开发环境不可用：检查 miniprogram/config.js 的 env，或在开发者工具里选中云环境';
+  const err=new Error(msg);err.code='PLATFORM';err.raw=m;return err;
+}
 function call(action,data={}){
-  return wx.cloud.callFunction({name:'api',data:{action,...data}}).then(r=>{
+  return wx.cloud.callFunction({name:'api',data:{action,...data}}).catch(e=>{console.error('[api]',action,e);throw platformError(e)}).then(r=>{
     const x=r.result;
     if(!x||!x.ok){const e=new Error((x&&x.message)||'网络异常，请稍后再试');e.code=x&&x.code;throw e}
     return x.data;

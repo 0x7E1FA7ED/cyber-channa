@@ -1,3 +1,10 @@
+<view wx:if="{{error}}" class="card warn">
+  <view class="card-title">连接游戏服务器失败</view>
+  <view class="muted errmsg">{{error}}</view>
+  <button class="btn small primary" bindtap="retry" loading="{{loading}}">重试</button>
+</view>
+<view wx:elif="{{loading&&!user}}" class="card muted">加载中…</view>
+<block wx:else>
 <view class="top row">
   <view>
     <view class="fish-name" bindtap="rename">{{fishTitle}} <text class="muted">✎</text></view>
@@ -52,3 +59,5 @@
     <view wx:for="{{styles}}" wx:key="i" class="tab {{user.tank.style===item.i?'on':''}}" data-i="{{item.i}}" bindtap="setStyle">{{item.name}}</view>
   </view>
 </view>
+
+</block>

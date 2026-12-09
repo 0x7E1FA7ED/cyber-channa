@@ -8,7 +8,7 @@ const itemName=id=>(D.items.find(q=>q.id===id)||{}).name||id;
 const canDrag=id=>D.groundDecor(id)&&!D.mounted(id);
 
 Page({
-  data:{loading:true,user:null,summary:null,fishTitle:'',tierKey:'',tierCn:'',
+  data:{loading:true,error:'',user:null,summary:null,fishTitle:'',tierKey:'',tierCn:'',
     decorList:[],editing:-1,editSize:1,editDepth:.88,editDraggable:false,dirty:false,syncing:false,
     styles:D.styles.map((s,i)=>({i,name:s.name})),canvasH:230,weekKm:'0.0'},
 
@@ -17,10 +17,11 @@ Page({
   async onShow(){
     try{
       const d=await api.refresh();
+      this.setData({error:''});
       if(!d.user.nickname||!d.user.fish){wx.navigateTo({url:'/pages/adopt/index'});return}
       this.apply(d.user,d.summary);
       await this.startView();
-    }catch(e){api.toastError(e)}
+    }catch(e){console.error(e);this.setData({error:e.message||String(e)})}
     finally{this.setData({loading:false})}
   },
   onHide(){this.stopView()},
@@ -93,5 +94,6 @@ Page({
     if(!m.confirm)return;
     try{const d=await api.call('rename',{name:m.content||''});this.apply(d.user)}catch(e){api.toastError(e)}
   },
+  retry(){this.setData({loading:true});this.onShow()},
   goShop(){wx.switchTab({url:'/pages/shop/index'})},
 });

@@ -12,3 +12,4 @@
 .big{font-size:40rpx;font-weight:950;color:#8df2ff}
 .chips{display:flex;flex-wrap:wrap;gap:12rpx}
 .sub{margin-top:20rpx;font-size:26rpx}
+.errmsg{margin-bottom:20rpx;line-height:1.6;word-break:break-all}

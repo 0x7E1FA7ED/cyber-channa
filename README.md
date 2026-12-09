@@ -41,8 +41,8 @@ tests/                  后端规则测试：node --test tests/
 ## 部署步骤
 
 1. 用微信开发者工具打开本目录，把 `project.config.json` 里的 `appid` 换成你的小程序 AppID。
-2. 开通云开发，把环境 ID 填进 `miniprogram/config.js` 的 `env`。
-3. 在云开发控制台建 5 个集合：`users`、`steps`、`weeks`、`settlements`、`rewards`。权限都设成「仅管理端可读写」，前端只通过云函数访问。
+2. 开通云开发。`miniprogram/config.js` 的 `env` 保持默认时，会用开发者工具里选中的云环境；要固定环境就填上环境 ID。
+3. 数据库集合（`users`、`steps`、`weeks`、`settlements`、`rewards`）会在云函数第一次写入时自动创建。也可以在控制台手动建，权限设成「仅管理端可读写」，前端只通过云函数访问。
 4. 建索引：`steps` 上建 `day` 升序 + `counted` 降序；`weeks` 上建 `week` 升序 + `distance` 降序。
 5. 把 `assets/fish/` 里的 56 个文件上传到云存储的 `channa/fish/` 目录，并把这个目录的 `cloud://` 路径填进 `config.js` 的 `assetBase`。
 6. 右键 `cloudfunctions/api` →「上传并部署：云端安装依赖」，再右键「上传触发器」，开启每周一 00:05 的结算。
