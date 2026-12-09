@@ -240,8 +240,8 @@ test('the PK closes Sunday 20:00: later steps earn coins but no distance, and th
 test('re-rolls always leave enough coins for the three required devices',async()=>{
   const repo=memRepo();await run(repo,'g',{action:'setProfile',nickname:'g'});
   let d=await run(repo,'g',{action:'adopt'},T,()=>0.5);
-  const reserve=D.requirements.reduce((a,[,,id])=>a+R.priceOf(id),0);
-  assert.equal(d.user.reserve,reserve);
+  const reserve=D.requirements.reduce((a,[role])=>a+Math.min(...D.items.filter(i=>D.gearRole(i.id)===role).map(i=>i.price)),0);
+  assert.equal(d.user.reserve,reserve);assert.equal(reserve,640);
   let n=0;while(true){try{d=await run(repo,'g',{action:'reroll'},T,()=>0.5);n++}catch(e){assert.equal(e.code,'NO_COINS');break}}
   assert.equal(n,Math.floor((R.RULES.startCoins-reserve)/R.RULES.rerollCost));
   assert.ok(d.user.coins>=reserve);assert.equal(d.user.rerollsLeft,0);
@@ -249,7 +249,7 @@ test('re-rolls always leave enough coins for the three required devices',async()
 
 test('decor purchases cannot spend the money needed for missing required devices',async()=>{
   const repo=memRepo();await readyPlayer(repo,'q',{gear:false});
-  const reserve=D.requirements.reduce((a,[,,id])=>a+R.priceOf(id),0);
+  const reserve=640;
   const u=await repo.get('users','q');u.coins=reserve+50;await repo.set('users','q',u);
   const pricey=D.items.find(i=>!D.gearRole(i.id)&&i.price>50);
   await assert.rejects(run(repo,'q',{action:'buy',id:pricey.id}),e=>e.code==='NEED_GEAR_COINS');

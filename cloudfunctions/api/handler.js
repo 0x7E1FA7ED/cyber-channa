@@ -23,7 +23,8 @@ const tankInfo=s=>s==null||!D.styles[s]?null:{style:s,name:D.styles[s].name,en:D
 // Coins kept back for the three required devices the player doesn't own yet (installed or in the bag),
 // so re-rolling the fish can never leave them unable to keep it alive.
 function gearReserve(u){const decor=(u.tank&&u.tank.decor)||[],bag=u.bag||{};
-  return D.requirements.reduce((a,[role,,id])=>decor.some(d=>D.gearRole(D.decorId(d))===role)||Object.keys(bag).some(k=>bag[k]>0&&D.gearRole(k)===role)?a:a+R.priceOf(id),0)}
+  const cheapest=role=>Math.min(...D.items.filter(i=>D.gearRole(i.id)===role).map(i=>i.price));
+  return D.requirements.reduce((a,[role])=>decor.some(d=>D.gearRole(D.decorId(d))===role)||Object.keys(bag).some(k=>bag[k]>0&&D.gearRole(k)===role)?a:a+cheapest(role),0)}
 // Purchases may not eat into the money for still-missing required devices (checked on the state after the purchase;
 // nothing is saved when it fails).
 function keepReserve(u){const r=gearReserve(u);if(u.coins<r)fail('NEED_GEAR_COINS','要先给水泵、滤材、加热棒留 '+r+' 金币，先买齐必要设备吧')}
