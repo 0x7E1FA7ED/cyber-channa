@@ -278,3 +278,13 @@ test('Sunday reminder goes once to players who subscribed this week, and not aft
   assert.equal((await remindWeek(repo,sunday18,async()=>{throw new Error('dup')})).sent,0);
   assert.equal((await remindWeek(repo,Date.parse('2026-12-13T12:30:00Z'),async()=>{})).skipped,'closed');
 });
+
+test('every coin change is written to the ledger',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'l');
+  await run(repo,'l',{action:'syncSteps',weRunData:werun([[day(0),3000]])});
+  const rows=(await repo.all('ledger',{openid:'l'})).sort((a,b)=>a.at-b.at||0);
+  const u=await repo.get('users','l');
+  assert.deepEqual(rows.map(r=>r.action).filter(a=>a!=='buy').slice(-1),['syncSteps']);
+  assert.equal(rows.filter(r=>r.action==='buy').length,3);
+  assert.equal(R.RULES.startCoins+rows.reduce((a,r)=>a+r.delta,0),u.coins);
+});

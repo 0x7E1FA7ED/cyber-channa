@@ -255,7 +255,8 @@ async function settleWeek(repo,week,now){
   const nth=await repo.count('settlements',{});let tankReward=null;
   for(const r of results){
     const u=users.get(r.openid);if(!u)continue;
-    u.coins+=r.coins;if(r.title)u.titles=[...(u.titles||[]),{week,title:r.title,s:u.fish&&u.fish.s,fishId:u.fish&&u.fish.id}];
+    u.coins+=r.coins;if(r.coins)await ledger(repo,u.openid,r.coins,u.coins,'settle','第'+r.rank+'名 '+week,now);
+    if(r.title)u.titles=[...(u.titles||[]),{week,title:r.title,s:u.fish&&u.fish.s,fishId:u.fish&&u.fish.id}];
     let won=null;
     if(r.title){u.ownedStyles=Array.isArray(u.ownedStyles)?u.ownedStyles:[R.RULES.defaultStyle];won=R.tankRewardFor(nth,u.ownedStyles);
       if(won!=null){u.ownedStyles=[...u.ownedStyles,won];u.tank=u.tank||{decor:[]};u.tank.style=won;tankReward=won;
@@ -281,11 +282,27 @@ async function remindWeek(repo,now,send){
   return {week,sent};
 }
 
+// Coin ledger: one row per balance change, for tuning the economy (collection `ledger`).
+const REASONS={reroll:'重抽',buy:'购买',checkout:'装饰结算',syncSteps:'步数',settle:'周PK奖励'};
+function ledgerDetail(ev,out){
+  if(ev.action==='buy')return String(ev.id);
+  if(ev.action==='checkout')return (ev.cart||[]).filter(d=>d&&d.source!=='bag').map(d=>String(d.id)).join(',').slice(0,300);
+  if(ev.action==='syncSteps'&&out&&out.gain)return out.gain.distance+'m';
+  return '';
+}
+async function ledger(repo,openid,delta,balance,action,detail,now){
+  try{await repo.set('ledger',openid+'_'+now+'_'+Math.random().toString(36).slice(2,6),
+    {openid,delta,balance,action,reason:REASONS[action]||action,detail:detail||'',day:R.dayKey(now),week:R.weekKey(now),at:now})}
+  catch(e){console.warn('[ledger]',e&&e.message)} // never block the game on bookkeeping
+}
+
 async function handle(repo,openid,ev,now=Date.now(),rand=Math.random){
   const fn=actions[ev&&ev.action];if(!fn)fail('BAD_ACTION','未知操作');
   if(!openid)fail('NO_USER','未登录');
   const u=await loadUser(repo,openid,now);
-  return fn(repo,u,ev,now,rand);
+  const before=u.coins,out=await fn(repo,u,ev,now,rand);
+  if(u.coins!==before)await ledger(repo,u.openid,u.coins-before,u.coins,ev.action,ledgerDetail(ev,out),now);
+  return out;
 }
 
 module.exports={handle,settleWeek,remindWeek,actions,GameError,setTextCheck};
