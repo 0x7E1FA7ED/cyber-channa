@@ -8,15 +8,23 @@
 
 ## 截图
 
+下面的页面截图用的是 10 个模拟账户（`tools/mock-screens/`）：页面 JS 和云函数逻辑都是真的，跑在内存数据库上，只把微信接口和 canvas 换成了 Node 版本。模拟数据不会写进线上数据库。
+
+| 鱼缸 | 每周PK · 本周排行 | 点玩家看鱼缸大图 |
+| --- | --- | --- |
+| <img src="docs/screenshots/mock-tank.jpg" width="260"> | <img src="docs/screenshots/mock-pk-week.jpg" width="260"> | <img src="docs/screenshots/mock-pk-bigtank.jpg" width="260"> |
+
+| 本周奖励（第 2 周：南美缸） | 上周结果（冠军拿到溪流缸） | 今日步数 |
+| --- | --- | --- |
+| <img src="docs/screenshots/mock-pk-prize.jpg" width="260"> | <img src="docs/screenshots/mock-pk-last.jpg" width="260"> | <img src="docs/screenshots/mock-pk-today.jpg" width="260"> |
+
+| 步数记录 | 图鉴 |
+| --- | --- |
+| <img src="docs/screenshots/mock-records.jpg" width="260"> | <img src="docs/screenshots/mock-dex.jpg" width="260"> |
+
 | 溪流缸（第 1 周冠军限定） | 正方鱼缸（初始鱼缸） |
 | --- | --- |
-| <img src="docs/screenshots/stream-tank.jpg" width="420"> | <img src="docs/screenshots/square-tank.jpg" width="420"> |
-
-| 图鉴：28 种雷龙 | 每周PK · 本周奖励 |
-| --- | --- |
-| <img src="docs/screenshots/dex.jpg" width="420"> | <img src="docs/screenshots/prize-card.jpg" width="300"> |
-
-鱼缸图由 `miniprogram/core/render.js` 直接渲染，和小程序里的画面一样；奖励卡是页面样式在浏览器里的静态预览，真机上光芒、高光和星星都会动。
+| <img src="docs/screenshots/stream-tank.jpg" width="400"> | <img src="docs/screenshots/square-tank.jpg" width="400"> |
 
 ## 玩法
 
@@ -123,6 +131,7 @@ cloudfunctions/assets  鱼的图集，自动传到云存储
 shared/                物种、概率、装饰、鱼缸样式、数值规则
 scripts/sync-shared.js 同步 shared/
 tests/                 后端规则测试和渲染冒烟测试
+tools/mock-screens/    模拟账户 + 页面截图生成（README 用）
 docs/screenshots/      README 截图
 ```
 
@@ -149,6 +158,14 @@ docs/screenshots/      README 截图
 node --test tests/game.test.js   # 29 个后端规则测试
 node scripts/sync-shared.js      # 改完 shared/ 后同步
 ```
+
+重新生成 README 截图（需要 node-canvas 和 Playwright；鱼图要先把 `cloudfunctions/assets/fish/*.webp` 转成 png 放进 `FISH_PNG` 目录）：
+
+```
+FISH_PNG=/path/to/fish-png node tools/mock-screens/shots.js
+```
+
+模拟玩家、鱼、造景和每天的步数写在 `tools/mock-screens/seed.js` 里，改那里就能换数据。
 
 ## 已知问题
 

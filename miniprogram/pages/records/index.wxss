@@ -19,7 +19,7 @@
 .future .dow{opacity:.4}
 .avg{font-size:26rpx;color:var(--muted)}.strong{color:var(--text);font-size:32rpx;font-weight:700}
 .up{color:var(--neon)}.down{color:var(--pink)}
-.grid3{display:flex;margin:22rpx 0 6rpx}.grid3>view{flex:1}
+.grid3{display:flex;gap:12rpx;margin:22rpx 0 6rpx}.grid3>view{flex:1;min-width:0}.grid3 .big{font-size:34rpx;white-space:nowrap}
 .big{font-size:44rpx;font-weight:700}
 .neon{color:var(--neon)}
 .flag{font-size:20rpx;color:var(--amber);border:1rpx solid var(--amber);border-radius:8rpx;padding:2rpx 10rpx}
