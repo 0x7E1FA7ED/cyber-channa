@@ -19,8 +19,7 @@ const name=s=>D.species[s]?D.species[s][0]:'';
 const label=r=>r.fishName?r.fishName+' · '+name(r.s):name(r.s);
 const tk=s=>D.species[s]?D.tier(s).key:'common';
 
-const PRIZE_DECOR=[{id:'gear-8',x:.86,y:.61,size:.8},{id:'gear-10',x:.72,y:.61,size:.8},{id:'gear-3',x:.94,y:.61,size:.8},{id:'led-3',x:.5,y:.88,size:1},{id:'sand-0',x:.5,y:.88,size:1},
-  {id:'wood-4',x:.26,y:.82,size:1.5},{id:'rock-4',x:.7,y:.86,size:1.2},{id:'plant-4',x:.4,y:.9,size:.9},{id:'plant-2',x:.58,y:.9,size:.8}];
+const PRIZE_DECOR=[{id:'gear-8',x:.86,y:.61,size:.8},{id:'gear-10',x:.72,y:.61,size:.8},{id:'gear-3',x:.94,y:.61,size:.8}]; // the three required devices only
 
 Page({
   data:{tab:'day',list:[],me:null,last:null,prize:null,loading:false},
@@ -45,7 +44,7 @@ Page({
     finally{this.setData({loading:false})}
   },
 
-  // The reward tank, lit and dressed with a sample layout so its look comes across.
+  // The reward tank as it comes: empty apart from the three required devices.
   async drawPrize(){
     const p=this.data.prize;if(!p)return;
     try{

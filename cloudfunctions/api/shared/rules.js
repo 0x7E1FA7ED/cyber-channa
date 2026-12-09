@@ -5,7 +5,7 @@ const D=require('./data.js');
 
 const RULES={
   defaultStyle:2,          // everyone starts with the square tank
-  tankRewards:[1,0,3],     // weekly champion tank by settled week number: 溪流缸, 南美缸, 长方鱼缸, then repeats
+  tankRewards:[3,0,1],     // weekly champion tank by settled week number: 溪流缸, 南美缸, 潮流缸, then repeats
 
   startCoins:2000,          // the 3 required devices (690) plus room to decorate
   rerollCost:20,            // re-roll the species before confirming adoption (same as v12)

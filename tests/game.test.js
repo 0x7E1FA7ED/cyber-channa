@@ -171,18 +171,18 @@ test('everyone starts in the square tank and tank styles cannot be picked',async
   assert.equal((await run(repo,'old',{action:'login'})).user.tank.style,2);
 });
 
-test('the weekly champion wins a tank: week one is the 溪流缸, then the rotation continues',async()=>{
+test('the weekly champion wins a tank: week one is the 溪流缸 (rectangular), then the rotation continues',async()=>{
   const repo=memRepo();
   for(const [id,steps] of [['a',20000],['b',15000]]){await readyPlayer(repo,id);await run(repo,id,{action:'syncSteps',weRunData:werun([[day(0),steps]])})}
-  assert.equal(D.styles[1].name,'溪流缸');
+  assert.equal(D.styles[3].name,'溪流缸');
   assert.equal((await run(repo,'a',{action:'weeklyRank'})).tankReward.name,'溪流缸');
   const monday=Date.parse('2026-12-13T16:05:00Z');
   await settleWeek(repo,R.prevWeekKey(monday),monday);
   const a=(await run(repo,'a',{action:'login'},monday)).user,b=(await run(repo,'b',{action:'login'},monday)).user;
-  assert.equal(a.tank.style,1);assert.deepEqual(a.ownedStyles,[2,1]);assert.equal(b.tank.style,2);
-  const lw=await run(repo,'a',{action:'lastWeek'},monday);assert.equal(lw.mine.tank.name,'溪流缸');assert.equal(lw.tankReward.style,1);
+  assert.equal(a.tank.style,3);assert.deepEqual(a.ownedStyles,[2,3]);assert.equal(b.tank.style,2);
+  const lw=await run(repo,'a',{action:'lastWeek'},monday);assert.equal(lw.mine.tank.name,'溪流缸');assert.equal(lw.tankReward.style,3);
   assert.equal((await run(repo,'a',{action:'weeklyRank'},monday)).tankReward.style,0);
-  assert.equal(R.tankRewardFor(0,[2,1]),0);assert.equal(R.tankRewardFor(0,[2,1,0,3]),null);
+  assert.equal(R.tankRewardFor(0,[2,3]),0);assert.equal(R.tankRewardFor(0,[2,1,0,3]),null);
 });
 
 test('players can switch between tanks they own, and only those',async()=>{
