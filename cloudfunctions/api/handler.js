@@ -178,7 +178,9 @@ const actions={
   // Steps records for one week: daily steps and what each day gave the fish, plus last week's average.
   async records(repo,u,ev,now){
     const current=R.weekKey(now);let week=/^\d{8}$/.test(ev.week||'')&&R.weekDays(ev.week)[0]===ev.week?ev.week:current;
-    if(week>current)week=current;
+    // History starts at the week the player began (adoption, else account creation): nothing to page back to before it.
+    const first=R.weekKey((u.fish&&u.fish.adoptedAt)||u.createdAt||now);
+    if(week>current)week=current;if(week<first)week=first;
     const days=R.weekDays(week),prevDays=R.weekDays(week,-1),today=R.dayKey(now);
     const docs=await repo.many('steps',[...days,...prevDays].map(d=>u.openid+'_'+d));
     const byDay=new Map(docs.map(d=>[d.day,d]));
@@ -193,7 +195,7 @@ const actions={
     const rank=week===current&&wk&&wk.distance>0?(await repo.count('weeks',{week,distance:{$gt:wk.distance}}))+1:null;
     const reward=week<current?await repo.get('rewards',u.openid+'_'+week):null;
     const targetM=R.RULES.weeklyTargetKm*1000;
-    return {week,current:week===current,prevWeek:R.weekDays(week,-1)[0],nextWeek:week<current?R.weekDays(week,1)[0]:null,
+    return {week,current:week===current,prevWeek:week>first?R.weekDays(week,-1)[0]:null,nextWeek:week<current?R.weekDays(week,1)[0]:null,
       range:list[0].label+' – '+list[6].label,days:list,total,avg:Math.round(total.steps/elapsed),prevAvg:Math.round(sum(prev,'steps')/7),
       goal:R.RULES.dailyGoal,target:{meters:targetM,pct:Math.min(100,Math.round(total.distance/targetM*100))},rank,
       reward:reward?{rank:reward.rank,coins:reward.coins,title:reward.title}:null,lifeOK:D.lifeOK(u.tank.decor)};

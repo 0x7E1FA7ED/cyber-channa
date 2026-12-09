@@ -153,7 +153,10 @@ test('records list the week day by day with what each day gave the fish',async()
   assert.equal(r.week,'20261207');assert.equal(r.days.length,7);assert.equal(r.days[2].today,true);assert.equal(r.days[3].future,true);
   assert.deepEqual(r.days.slice(0,3).map(d=>[d.steps,d.distance,d.coins]),[[4000,400,40],[12000,1200,120],[25000,2000,200]]);
   assert.equal(r.total.distance,3600);assert.equal(r.avg,Math.round(41000/3));assert.equal(r.target.pct,72);assert.equal(r.rank,1);
-  assert.equal(r.nextWeek,null);assert.equal(r.prevWeek,'20261130');
+  assert.equal(r.nextWeek,null);assert.equal(r.prevWeek,null);
+  // A player who started earlier can page back to an older week.
+  const u=await repo.get('users','a');u.fish.adoptedAt=Date.parse('2026-11-25T04:00:00Z');await repo.set('users','a',u);
+  assert.equal((await run(repo,'a',{action:'records'})).prevWeek,'20261130');
   const p=await run(repo,'a',{action:'records',week:'20261130'});assert.equal(p.total.steps,0);assert.equal(p.nextWeek,'20261207');
   assert.equal((await run(repo,'a',{action:'records',week:'20991228'})).week,'20261207');
 });
@@ -207,4 +210,10 @@ test('players can switch between tanks they own, and only those',async()=>{
   const u=await repo.get('users','w');u.ownedStyles=[2,1];u.tank.style=1;await repo.set('users','w',u);
   assert.equal((await run(repo,'w',{action:'useTank',style:2})).user.tank.style,2);
   assert.equal((await run(repo,'w',{action:'useTank',style:1})).user.tank.style,1);
+});
+
+test('records start at the week the player began: no paging back before it',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'p');
+  const r=await run(repo,'p',{action:'records'});assert.equal(r.prevWeek,null);assert.equal(r.week,R.weekKey(T));
+  assert.equal((await run(repo,'p',{action:'records',week:R.prevWeekKey(T)})).week,R.weekKey(T));
 });
