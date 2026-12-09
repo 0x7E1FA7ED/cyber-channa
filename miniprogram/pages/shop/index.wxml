@@ -3,7 +3,7 @@
   <canvas type="2d" id="studio" class="preview" style="height:{{canvasH}}px" bindtouchstart="touchStudio" bindtouchmove="touchStudio" disable-scroll="{{selDrag}}"></canvas>
   <view class="cart">
     <view wx:if="{{!cartView.length}}" class="muted">先试装，满意后统一结算。预览不扣金币，也不会同步到比赛榜。</view>
-    <scroll-view wx:else scroll-x class="chips">
+    <scroll-view wx:else scroll-x enhanced show-scrollbar="{{false}}" class="chips">
       <view wx:for="{{cartView}}" wx:key="i" class="tab {{sel===item.i?'on':''}} {{item.dropped?'dropped':''}}" data-i="{{item.i}}" bindtap="select">{{item.name}} · {{item.bag?'背包':item.price+' ◈'}}</view>
     </scroll-view>
     <view wx:if="{{sel>=0}}" class="adjust">
@@ -13,13 +13,9 @@
         <view class="row muted">前后<slider class="grow" min="0.58" max="0.94" step="0.01" value="{{selDepth}}" bindchanging="depthChange" bindchange="depthChange"/></view>
       </block>
     </view>
-    <view wx:if="{{cartView.length}}" class="row sum">
-      <view><view>合计 <text class="coin">{{total}} ◈</text></view><view class="muted">结算后剩 {{afterCoins}} · {{count}}/30 件{{lifeAfter?' · 设备齐全':''}}</view></view>
-      <view class="row">
-        <button class="btn small" bindtap="removeSel" disabled="{{sel<0}}">移除</button>
-        <button class="btn small" bindtap="clearCart">清空</button>
-        <button class="btn small primary" bindtap="checkout" loading="{{busy}}" disabled="{{afterCoins<0}}">结算</button>
-      </view>
+    <view wx:if="{{cartView.length}}" class="row selOps">
+      <button class="btn small" bindtap="removeSel" disabled="{{sel<0}}">移除选中</button>
+      <button class="btn small" bindtap="clearCart">清空试装</button>
     </view>
   </view>
 </view>
@@ -33,3 +29,13 @@
     <button class="btn small {{item.source==='bag'?'':'primary'}}" data-id="{{item.id}}" data-source="{{item.source}}" bindtap="tryOn">{{item.source==='bag'?'试装（背包）':'试装 · '+item.price+' ◈'}}</button>
   </view>
 </view>
+
+<!-- Checkout bar: fixed above the tab bar so it is always reachable. -->
+<view wx:if="{{cartView.length}}" class="payBar">
+  <view class="payInfo">
+    <view class="payTotal">合计 <text class="coin">{{total}}</text></view>
+    <view class="muted payMeta">剩 {{afterCoins}} · {{count}}/30 件{{lifeAfter?' · 设备齐全':''}}</view>
+  </view>
+  <button class="btn primary payBtn" bindtap="checkout" loading="{{busy}}" disabled="{{afterCoins<0}}">结算</button>
+</view>
+<view wx:if="{{cartView.length}}" class="paySpacer"></view>

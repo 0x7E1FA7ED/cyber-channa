@@ -16,7 +16,7 @@ Page({
     cartView:[],sel:-1,selName:'',selDrag:false,selSize:1,selDepth:.88,total:0,afterCoins:0,busy:false},
   cart:[],
 
-  onLoad(){this.cart=[];const w=(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()).windowWidth;this.setData({canvasH:Math.round(w*.56)})},
+  onLoad(){this.cart=[];const w=(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()).windowWidth;this.setData({canvasH:Math.round(w*.5)})},
   async onShow(){
     try{
       const d=await api.refresh();this.user=d.user;
