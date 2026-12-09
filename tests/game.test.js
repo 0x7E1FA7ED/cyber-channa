@@ -132,6 +132,18 @@ test('leaderboards show the player\'s current fish, not the one stored at sync t
   for(const row of [d.list[0],w.list[0]]){assert.equal(row.s,27);assert.equal(row.fishS,27);assert.equal(row.fishName,'极夜');assert.equal(row.nickname,'新名字')}
 });
 
+test('records list the week day by day with what each day gave the fish',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a'); // adopted Monday
+  await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(-2),4000],[day(-1),12000],[day(0),25000]])});
+  const r=await run(repo,'a',{action:'records'});
+  assert.equal(r.week,'20261207');assert.equal(r.days.length,7);assert.equal(r.days[2].today,true);assert.equal(r.days[3].future,true);
+  assert.deepEqual(r.days.slice(0,3).map(d=>[d.steps,d.distance,d.coins]),[[4000,400,40],[12000,1200,120],[25000,2000,200]]);
+  assert.equal(r.total.distance,3600);assert.equal(r.avg,Math.round(41000/3));assert.equal(r.target.pct,72);assert.equal(r.rank,1);
+  assert.equal(r.nextWeek,null);assert.equal(r.prevWeek,'20261130');
+  const p=await run(repo,'a',{action:'records',week:'20261130'});assert.equal(p.total.steps,0);assert.equal(p.nextWeek,'20261207');
+  assert.equal((await run(repo,'a',{action:'records',week:'20991228'})).week,'20261207');
+});
+
 test('Sunday settlement pays rewards once and crowns the winner',async()=>{
   const repo=memRepo();
   for(const [id,steps] of [['a',20000],['b',15000],['c',3000],['d',1000]]){await readyPlayer(repo,id);await run(repo,id,{action:'syncSteps',weRunData:werun([[day(0),steps]])})}

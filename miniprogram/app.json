@@ -1,26 +1,31 @@
 {
   "pages": [
     "pages/tank/index",
+    "pages/records/index",
     "pages/adopt/index",
     "pages/shop/index",
     "pages/dex/index",
     "pages/rank/index"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#17295b",
+    "navigationBarBackgroundColor": "#05070a",
     "navigationBarTextStyle": "white",
     "navigationBarTitleText": "赛博雷龙鱼缸",
-    "backgroundColor": "#101438"
+    "backgroundColor": "#05070a"
   },
   "tabBar": {
-    "color": "#9fb3e6",
-    "selectedColor": "#8df2ff",
-    "backgroundColor": "#141d4a",
+    "color": "#5d6a72",
+    "selectedColor": "#3cf2c2",
+    "backgroundColor": "#05070a",
     "borderStyle": "black",
     "list": [
       {
         "pagePath": "pages/tank/index",
         "text": "鱼缸"
+      },
+      {
+        "pagePath": "pages/records/index",
+        "text": "记录"
       },
       {
         "pagePath": "pages/shop/index",
@@ -32,7 +37,7 @@
       },
       {
         "pagePath": "pages/rank/index",
-        "text": "排行 · 周PK"
+        "text": "排行"
       }
     ]
   },

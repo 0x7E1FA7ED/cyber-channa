@@ -13,6 +13,7 @@ const RULES={
   maxDecor:30,
   tzOffsetMinutes:480,      // Beijing time, UTC+8
   weeklyTargetKm:5,         // = 50,000 counted steps per week
+  dailyGoal:10000,          // shown on the records chart: 10,000 steps = 1 km of swimming
   rewards:{first:1500,second:800,third:800,topPercent:10,topPercentCoins:300,target:200},
   maxTitlesPerMonth:2,      // anti-monopoly for weekly champion (est.)
 };
@@ -24,6 +25,8 @@ function dayKey(ts){const d=local(ts);return d.getUTCFullYear()+pad(d.getUTCMont
 // Week id = Beijing date of that week's Monday, YYYYMMDD. Weeks run Mon 00:00 -> Sun 24:00.
 function weekKey(ts){const d=local(ts);const dow=(d.getUTCDay()+6)%7;const m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-dow));return m.getUTCFullYear()+pad(m.getUTCMonth()+1)+pad(m.getUTCDate())}
 function prevWeekKey(ts){return weekKey(ts-7*86400000)}
+// The 7 day keys (YYYYMMDD) of a week id, Monday first; shift moves by whole weeks.
+function weekDays(week,shift=0){const y=+week.slice(0,4),m=+week.slice(4,6)-1,d=+week.slice(6,8);return Array.from({length:7},(_,i)=>{const t=new Date(Date.UTC(y,m,d+i+shift*7));return t.getUTCFullYear()+pad(t.getUTCMonth()+1)+pad(t.getUTCDate())})}
 // Start of the Beijing day containing ts, as a UTC timestamp.
 function dayStart(ts){const d=local(ts);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-RULES.tzOffsetMinutes*60000}
 
@@ -83,4 +86,4 @@ function applyCart(decor,cart){
 }
 const cartCost=kept=>kept.reduce((a,d)=>a+(d.source==='bag'?0:(priceOf(d.id)||0)),0);
 
-module.exports={RULES,applyCart,cartCost,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};
+module.exports={RULES,weekDays,applyCart,cartCost,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};

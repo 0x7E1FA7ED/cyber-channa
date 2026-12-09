@@ -1,0 +1,59 @@
+<view class="wrap" wx:if="{{r}}">
+  <view class="eyebrow head">STEP LOG</view>
+  <view class="weekbar card">
+    <view class="arrow" bindtap="prev">‹</view>
+    <view class="wk"><view class="range num">{{r.range}}</view><view class="muted">{{r.current?'本周':'历史'}}</view></view>
+    <view class="arrow {{r.nextWeek?'':'off'}}" bindtap="next">›</view>
+  </view>
+
+  <view class="card">
+    <view class="row"><text class="eyebrow">步数</text><text class="muted">每日目标 {{r.goalText}} 步 = 1 km</text></view>
+    <view class="chart">
+      <view class="goal" style="bottom:calc(56rpx + (100% - 56rpx) * {{goalPct}} / 100)"></view>
+      <view class="cols">
+        <view wx:for="{{bars}}" wx:key="day" class="col {{sel===item.i?'sel':''}} {{item.future?'future':''}}" data-i="{{item.i}}" bindtap="pick">
+          <view class="barArea">
+            <view class="bar {{item.hit?'hit':''}}" style="height:{{item.h}}%"><text class="val num" wx:if="{{item.label}}">{{item.label}}</text></view>
+          </view>
+          <view class="dow {{item.today?'today':''}}">{{item.dow}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="avg">日均 <text class="num strong">{{r.avgText}}</text> 步 <text class="{{diffUp?'up':'down'}} num">（比上周 {{diffText}}）</text></view>
+  </view>
+
+  <view class="card" wx:if="{{detail}}">
+    <view class="row"><text class="eyebrow">{{detail.label}} 周{{detail.dow}}{{detail.today?' · 今天':''}}</text><text wx:if="{{detail.flagged}}" class="flag">步数异常 · 待复核</text></view>
+    <view class="grid3">
+      <view><view class="big num">{{detail.stepsText}}</view><view class="muted">步数</view></view>
+      <view><view class="big num neon">{{detail.distText}}</view><view class="muted">雷龙游动</view></view>
+      <view><view class="big num coin">+{{detail.coinsText}}</view><view class="muted">金币</view></view>
+    </view>
+    <view class="muted note" wx:if="{{detail.steps>detail.counted}}">当天超过 20,000 步的部分不计入。</view>
+    <view class="muted note" wx:if="{{detail.counted>0&&detail.distance===0}}">那天设备没装齐，步数只换了金币，雷龙没有游动。</view>
+  </view>
+
+  <view class="card">
+    <view class="row"><text class="eyebrow">本周对雷龙的贡献</text><text class="muted" wx:if="{{r.rank}}">周 PK 第 <text class="neon num">{{r.rank}}</text> 名</text></view>
+    <view class="grid3">
+      <view><view class="big num">{{r.totalSteps}}</view><view class="muted">总步数</view></view>
+      <view><view class="big num neon">{{r.totalDist}}</view><view class="muted">总游动</view></view>
+      <view><view class="big num coin">+{{r.totalCoins}}</view><view class="muted">金币</view></view>
+    </view>
+    <view class="progress"><view class="fill" style="width:{{r.target.pct}}%"></view></view>
+    <view class="row muted"><text>周 PK 达标 {{r.targetText}}</text><text class="num">{{r.target.pct}}%</text></view>
+    <view class="muted note" wx:if="{{r.reward}}">这周结算：第 {{r.reward.rank}} 名，获得 <text class="coin">{{r.reward.coins}}</text> 金币{{r.reward.title?' · '+r.reward.title:''}}</view>
+    <view class="muted note" wx:if="{{!r.lifeOK&&r.current}}">⚠ 现在缺少必要设备，新同步的步数不会让雷龙游动。</view>
+  </view>
+
+  <view class="card daylist">
+    <view class="eyebrow">每日明细</view>
+    <view class="dl head2 muted"><text>日期</text><text>步数</text><text>游动</text><text>金币</text></view>
+    <view wx:for="{{bars}}" wx:key="day" wx:if="{{!item.future}}" class="dl {{item.today?'todayRow':''}}" data-i="{{item.i}}" bindtap="pick">
+      <text>{{item.label}} 周{{item.dow}}</text><text class="num">{{item.stepsText}}</text><text class="num neon">{{item.distText}}</text><text class="num coin">+{{item.coinsText}}</text>
+    </view>
+  </view>
+
+  <view class="syncWrap" wx:if="{{r.current}}"><button class="btn primary wide" bindtap="sync" loading="{{syncing}}">同步微信步数</button></view>
+</view>
+<view wx:elif="{{loading}}" class="card muted">加载中…</view>

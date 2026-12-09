@@ -19,6 +19,7 @@ miniprogram/            小程序前端
   pages/tank            鱼缸：生命维持、今日步数、装饰拖动摆放
   pages/shop            v12 式实时造景商店：试装预览、拖动调整、统一结算；含背包
   pages/dex             雷龙图鉴：28 种的稀有度和领养概率
+  pages/records         步数记录：按周查看每日步数、给雷龙的游动距离和金币
   pages/rank            今日步数榜 / 本周 PK / 上周结果
 cloudfunctions/api      唯一的云函数：所有游戏逻辑 + 每周一 00:05 的定时结算
 shared/                 数据和规则的唯一来源（物种、概率、装饰、数值）

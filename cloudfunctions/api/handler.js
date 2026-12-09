@@ -167,6 +167,30 @@ const actions={
     return {gain:{coins,distance:R.round1(distance)},lifeOK:ok,user:publicUser(u),summary:await summary(repo,u,now)};
   },
 
+  // Steps records for one week: daily steps and what each day gave the fish, plus last week's average.
+  async records(repo,u,ev,now){
+    const current=R.weekKey(now);let week=/^\d{8}$/.test(ev.week||'')&&R.weekDays(ev.week)[0]===ev.week?ev.week:current;
+    if(week>current)week=current;
+    const days=R.weekDays(week),prevDays=R.weekDays(week,-1),today=R.dayKey(now);
+    const docs=await repo.many('steps',[...days,...prevDays].map(d=>u.openid+'_'+d));
+    const byDay=new Map(docs.map(d=>[d.day,d]));
+    const dow=['一','二','三','四','五','六','日'];
+    const list=days.map((day,i)=>{const r=byDay.get(day)||{};return {day,dow:dow[i],label:+day.slice(4,6)+'/'+(+day.slice(6,8)),
+      steps:r.steps||0,counted:r.counted||0,distance:r.distance||0,coins:r.coins||0,flagged:!!r.flagged,today:day===today,future:day>today}});
+    const elapsed=list.filter(d=>!d.future).length||1;
+    const sum=(arr,k)=>arr.reduce((a,d)=>a+(d[k]||0),0);
+    const prev=prevDays.map(d=>byDay.get(d)||{});
+    const total={steps:sum(list,'steps'),counted:sum(list,'counted'),distance:R.round1(sum(list,'distance')),coins:sum(list,'coins')};
+    const wk=await repo.get('weeks',u.openid+'_'+week);
+    const rank=week===current&&wk&&wk.distance>0?(await repo.count('weeks',{week,distance:{$gt:wk.distance}}))+1:null;
+    const reward=week<current?await repo.get('rewards',u.openid+'_'+week):null;
+    const targetM=R.RULES.weeklyTargetKm*1000;
+    return {week,current:week===current,prevWeek:R.weekDays(week,-1)[0],nextWeek:week<current?R.weekDays(week,1)[0]:null,
+      range:list[0].label+' – '+list[6].label,days:list,total,avg:Math.round(total.steps/elapsed),prevAvg:Math.round(sum(prev,'steps')/7),
+      goal:R.RULES.dailyGoal,target:{meters:targetM,pct:Math.min(100,Math.round(total.distance/targetM*100))},rank,
+      reward:reward?{rank:reward.rank,coins:reward.coins,title:reward.title}:null,lifeOK:D.lifeOK(u.tank.decor)};
+  },
+
   async dailyRank(repo,u,ev,now){
     const day=/^\d{8}$/.test(ev.day||'')?ev.day:R.dayKey(now);
     const top=await withTanks(repo,await repo.top('steps',{day},'counted',50));

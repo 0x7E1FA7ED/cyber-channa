@@ -1,17 +1,26 @@
-page{background:linear-gradient(160deg,#17295b,#101438 70%);color:#f2f7ff;font-family:system-ui,"PingFang SC",sans-serif;font-size:28rpx;min-height:100vh}
-.card{margin:20rpx 24rpx;padding:24rpx;border-radius:16rpx;background:linear-gradient(145deg,#2a3f7e,#1f2c63);border:2rpx solid #4a63ad;box-shadow:0 6rpx 0 #0b1340}
-.card-title{font-weight:900;font-size:30rpx;margin-bottom:16rpx;display:flex;justify-content:space-between;align-items:center}
-.muted{color:#c0d0f5;font-size:24rpx}
+/* CYBER CHANNA · dark neon theme */
+page{
+  --bg:#05070a;--panel:#0c1116;--panel2:#111820;--line:#1c2731;--line2:#2a3946;
+  --text:#e6f0f0;--muted:#74838c;--neon:#3cf2c2;--neon-dim:#3cf2c222;--pink:#ff4f9a;--amber:#ffb547;--coin:#ffd25e;
+  background:radial-gradient(ellipse 120% 50% at 50% -10%,#0f2a2a 0,transparent 60%),var(--bg);
+  color:var(--text);font-family:-apple-system,"SF Pro Display","PingFang SC",system-ui,sans-serif;font-size:28rpx;min-height:100vh;letter-spacing:.5rpx
+}
+.num{font-family:"DIN Alternate","DIN Condensed","Roboto Mono",Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
+.eyebrow{color:var(--muted);font-size:20rpx;letter-spacing:6rpx;text-transform:uppercase;font-weight:700}
+.card{margin:20rpx 24rpx;padding:28rpx;border-radius:22rpx;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1rpx solid var(--line)}
+.card-title{font-weight:800;font-size:30rpx;margin-bottom:18rpx;display:flex;justify-content:space-between;align-items:center}
+.muted{color:var(--muted);font-size:24rpx}
 .row{display:flex;align-items:center;justify-content:space-between;gap:16rpx}
-.btn{background:linear-gradient(#506dc3,#32488e);border:2rpx solid #7094db;border-radius:12rpx;color:#fff;font-weight:800;font-size:26rpx;padding:0 24rpx;line-height:68rpx;margin:0}
-.btn.primary{background:linear-gradient(#3fd7c6,#1f9f9a);border-color:#8df2ff;color:#062a2c}
-.btn.small{line-height:56rpx;font-size:24rpx;padding:0 18rpx}
-.btn[disabled]{opacity:.5}
-.coin{color:#ffd76a;font-weight:900}
+.btn{background:transparent;border:1rpx solid var(--line2);border-radius:14rpx;color:var(--text);font-weight:700;font-size:26rpx;padding:0 26rpx;line-height:70rpx;margin:0}
+.btn::after{border:none}
+.btn.primary{background:var(--neon);border-color:var(--neon);color:#021a14;box-shadow:0 0 28rpx #3cf2c255}
+.btn.small{line-height:58rpx;font-size:24rpx;padding:0 20rpx}
+.btn[disabled]{opacity:.35;box-shadow:none}
+.coin{color:var(--coin);font-weight:800;font-family:"DIN Alternate","Roboto Mono",Menlo,monospace}
 .tabs{display:flex;gap:12rpx;padding:16rpx 24rpx;overflow-x:auto;white-space:nowrap}
 .hscroll{white-space:nowrap;padding:16rpx 0 16rpx 24rpx;box-sizing:border-box;width:100%}
 .hscroll .tab{display:inline-block;margin-right:12rpx}
 .hscroll .tab:last-child{margin-right:24rpx}
-.tab{padding:12rpx 22rpx;border-radius:999rpx;background:#24356b;border:2rpx solid #4a63ad;font-size:24rpx;flex:none}
-.tab.on{background:#25413d;border-color:#8df2ff;color:#d4fff1}
-.tier-common{color:#c8d7f8}.tier-rare{color:#8df2ff}.tier-epic{color:#d9a6ff}.tier-legend{color:#ffd76a}
+.tab{padding:12rpx 24rpx;border-radius:999rpx;background:transparent;border:1rpx solid var(--line2);color:var(--muted);font-size:24rpx;flex:none}
+.tab.on{background:var(--neon-dim);border-color:var(--neon);color:var(--neon)}
+.tier-common{color:#a9b8c9}.tier-rare{color:#5ee8ff}.tier-epic{color:#c79bff}.tier-legend{color:#ffd25e}

@@ -1,15 +1,15 @@
 .top{padding:20rpx 28rpx 8rpx}
-.fish-name{font-size:36rpx;font-weight:950}
+.fish-name{font-size:38rpx;font-weight:800;letter-spacing:1rpx}
 .coin{font-size:34rpx}
 .tank{width:100%;display:block}
 .grow{flex:1;margin:0 0 0 20rpx}
 .actions{margin-top:12rpx;justify-content:flex-end}
 .gear{margin-top:14rpx}
-.warn{border-color:#f2a65c;background:#382e49}
-.ok{border-color:#65dcb8;background:#133d4e}
+.warn{border-color:#ffb54755;background:linear-gradient(180deg,#1d150b,var(--panel))}.warn .card-title{color:var(--amber)}
+.ok{border-color:#3cf2c244}.ok .card-title{color:var(--neon)}
 .stats{display:flex;justify-content:space-between;text-align:center;margin:8rpx 0 16rpx}
 .stats>view{flex:1}
-.big{font-size:40rpx;font-weight:950;color:#8df2ff}
+.big{font-size:44rpx;font-weight:700;color:var(--text);font-family:"DIN Alternate","Roboto Mono",Menlo,monospace}
 .chips{display:flex;flex-wrap:wrap;gap:12rpx}
 .sub{margin-top:20rpx;font-size:26rpx}
 .errmsg{margin-bottom:20rpx;line-height:1.6;word-break:break-all}
