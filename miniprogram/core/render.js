@@ -108,50 +108,56 @@ function causticTex(rgb){
 }
 function waterLight(c,x,y,fw,fh,dx,dy,R,B,decor,t){
   const rgb=tankLamp(decor);if(!rgb)return;
-  const lit=rgb.map(v=>Math.round(v*.55+255*.45)),L=a=>`rgba(${lit.join(',')},${a})`;
+  const lit=rgb.map(v=>Math.round(v*.75+255*.25)),L=a=>`rgba(${lit.join(',')},${a})`;
   // Water absorbs warm wavelengths first: deeper water keeps less of the lamp's red.
   const deep=[Math.round(rgb[0]*.35),Math.round(rgb[1]*.6+20),Math.round(rgb[2]*.75+35)];
   c.save();c.beginPath();c.rect(x,y,fw,fh);c.clip();
   // 1. depth falloff (multiply): almost neutral under the surface, cooler and dimmer near the bed.
   c.globalCompositeOperation='multiply';
   let g=c.createLinearGradient(0,y,0,y+fh);
-  g.addColorStop(0,`rgb(${rgb.map(v=>Math.round(255*.9+v*.1)).join(',')})`);
-  g.addColorStop(.55,`rgb(${rgb.map((v,k)=>Math.round(255*.72+deep[k]*.28)).join(',')})`);
-  g.addColorStop(1,`rgb(${deep.map(v=>Math.round(255*.52+v*.48)).join(',')})`);
+  g.addColorStop(0,`rgb(${rgb.map(v=>Math.round(255*.78+v*.22)).join(',')})`);
+  g.addColorStop(.55,`rgb(${rgb.map((v,k)=>Math.round(255*.55+v*.2+deep[k]*.25)).join(',')})`);
+  g.addColorStop(1,`rgb(${deep.map(v=>Math.round(255*.4+v*.6)).join(',')})`);
   c.fillStyle=g;c.fillRect(x,y,fw,fh);
-  c.globalCompositeOperation='screen';
+  // Light layers use overlay: they brighten and tint the water without washing out the fish and wood.
+  c.globalCompositeOperation='overlay';
   // 2. bright scattering zone right under the lamp, fading out radially.
   const cx=x+fw*.5,sx=fw*.62,sy=fh*.42;
   c.save();c.translate(cx,y);c.scale(1,sy/sx);
-  g=c.createRadialGradient(0,0,0,0,0,sx);g.addColorStop(0,L(.34));g.addColorStop(.45,L(.12));g.addColorStop(1,L(0));
+  g=c.createRadialGradient(0,0,0,0,0,sx);g.addColorStop(0,L(.7));g.addColorStop(.45,L(.3));g.addColorStop(1,L(0));
   c.fillStyle=g;c.fillRect(-sx,-sx,sx*2,sx*2);c.restore();
   // 3. light shafts: widen with depth, sway with the surface, flicker gently, fade to nothing.
-  const N=7;
+  const N=8;
   for(let i=0;i<N;i++){
     const u=(i+.5)/N,k=.55+.45*Math.sin(t*.9+i*1.9)*Math.sin(t*.37+i);
     const x0=x+fw*(.08+.84*u)+Math.sin(t*.45+i*2.1)*fw*.012,w0=fw*(.025+.03*seed(i+7));
-    const slant=(u-.5)*fw*.22+Math.sin(t*.3+i)*fw*.03,len=fh*(.7+.25*seed(i+11)),w1=w0*3.2;
-    g=c.createLinearGradient(0,y,0,y+len);g.addColorStop(0,L(.16*k));g.addColorStop(.5,L(.07*k));g.addColorStop(1,L(0));
+    const slant=(u-.5)*fw*.22+Math.sin(t*.3+i)*fw*.03,len=fh*(.75+.25*seed(i+11)),w1=w0*3.6;
+    g=c.createLinearGradient(0,y,0,y+len);g.addColorStop(0,L(.5*k));g.addColorStop(.5,L(.22*k));g.addColorStop(1,L(0));
     c.fillStyle=g;c.beginPath();c.moveTo(x0-w0/2,y);c.lineTo(x0+w0/2,y);c.lineTo(x0+slant+w1/2,y+len);c.lineTo(x0+slant-w1/2,y+len);c.closePath();c.fill();
   }
-  // 4. caustics: two drifting layers on the lower water, stronger toward the bed.
+  // 4. caustics: two drifting layers on the lower water, fading in smoothly toward the bed.
+  c.globalCompositeOperation='screen';
   const tex=causticTex(rgb),sc=Math.max(.6,fw/420);
-  const bands=[[.6,.06],[.74,.08],[.86,.11]];
+  const bands=Array.from({length:10},(_,i)=>[.55+i*.045,.015+i*.016]);
   for(const [top,a] of bands){
-    c.save();c.beginPath();c.rect(x,y+fh*top,fw,fh*(1-top));c.clip();c.globalAlpha=a;
+    c.save();c.beginPath();c.rect(x,y+fh*top,fw,fh*.045+1);c.clip();c.globalAlpha=a;
     for(const [spd,s2,ph] of [[6,1,0],[-4,1.35,40]]){
       const S=128*sc*s2,ox=((t*spd*sc+ph)%S+S)%S,oy=((t*spd*.6*sc)%S+S)%S;
       for(let xx=x-S+ox;xx<x+fw;xx+=S)for(let yy=y+fh*.5-S+oy;yy<y+fh;yy+=S)c.drawImage(tex,xx,yy,S,S);
     }
     c.restore();
   }
+  // 4b. a soft pool of light where the beams land on the bed.
+  c.save();c.translate(cx,y+fh*.9);c.scale(1,.18);
+  g=c.createRadialGradient(0,0,0,0,0,fw*.42);g.addColorStop(0,L(.3));g.addColorStop(1,L(0));
+  c.fillStyle=g;c.fillRect(-fw*.42,-fw*.42,fw*.84,fw*.84);c.restore();
   c.restore();
   // 5. light reaching the side glass and the surface plane.
   c.save();c.globalCompositeOperation='screen';
   c.beginPath();c.moveTo(R,y);c.lineTo(R+dx,y+dy);c.lineTo(R+dx,B+dy);c.lineTo(R,B);c.closePath();
-  g=c.createLinearGradient(0,y,0,B);g.addColorStop(0,L(.16));g.addColorStop(1,L(0));c.fillStyle=g;c.fill();
+  g=c.createLinearGradient(0,y,0,B);g.addColorStop(0,L(.28));g.addColorStop(1,L(0));c.fillStyle=g;c.fill();
   c.beginPath();c.moveTo(x,y);c.lineTo(R,y);c.lineTo(R+dx,y+dy);c.lineTo(x+dx,y+dy);c.closePath();
-  g=c.createLinearGradient(0,y+dy,0,y);g.addColorStop(0,L(.06));g.addColorStop(1,L(.26));c.fillStyle=g;c.fill();
+  g=c.createLinearGradient(0,y+dy,0,y);g.addColorStop(0,L(.12));g.addColorStop(1,L(.4));c.fillStyle=g;c.fill();
   c.restore();
 }
 
