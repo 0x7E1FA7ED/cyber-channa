@@ -222,3 +222,17 @@ test('ranks 4+ get 200 coins only if they swam the 3 km weekly target',()=>{
   const r=R.weeklyRewards([{openid:'a',distance:9000},{openid:'b',distance:8000},{openid:'c',distance:7000},{openid:'d',distance:3000},{openid:'e',distance:2999}]);
   assert.deepEqual(r.map(x=>x.coins),[1000,800,500,200,0]);
 });
+
+test('the PK closes Sunday 20:00: later steps earn coins but no distance, and that week settles then',async()=>{
+  assert.equal(R.weekCutoff('20261207'),Date.parse('2026-12-13T12:00:00Z'));
+  assert.equal(R.closedWeek(Date.parse('2026-12-13T11:59:00Z')),'20261130');
+  assert.equal(R.closedWeek(Date.parse('2026-12-13T12:00:00Z')),'20261207');
+  assert.equal(R.closedWeek(Date.parse('2026-12-14T03:00:00Z')),'20261207'); // a late Monday run settles the same week
+  const repo=memRepo();await readyPlayer(repo,'s');
+  const sunday=Date.parse('2026-12-13T13:00:00Z'),sunTs=Date.parse('2026-12-13T02:00:00Z');
+  const r=await run(repo,'s',{action:'syncSteps',weRunData:werun([[sunTs,5000]])},sunday);
+  assert.deepEqual(r.gain,{coins:50,distance:0});
+  await run(repo,'s',{action:'syncSteps',weRunData:werun([[day(0),5000]])});
+  await settleWeek(repo,R.closedWeek(sunday),sunday);
+  assert.equal((await run(repo,'s',{action:'lastWeek'},sunday)).week,'20261207');
+});

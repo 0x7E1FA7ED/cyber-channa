@@ -23,8 +23,9 @@ const repo={
 
 exports.main=async(event)=>{
   const {OPENID}=cloud.getWXContext();
-  // Timer trigger (see config.json): settle last week's PK every Monday 00:05 Beijing time.
-  if(event&&event.Type==='Timer'&&!OPENID)return settleWeek(repo,R.prevWeekKey(Date.now()),Date.now());
+  // Timer trigger (see config.json): settle the week's PK every Sunday 20:00 Beijing time.
+  // closedWeek() also covers a late or retried run (e.g. Monday): it settles the week that has closed. settleWeek is idempotent.
+  if(event&&event.Type==='Timer'&&!OPENID)return settleWeek(repo,R.closedWeek(Date.now()),Date.now());
   try{return {ok:true,data:await handle(repo,OPENID,event)}}
   catch(e){if(e.code)return {ok:false,code:e.code,message:e.message};console.error(e);return {ok:false,code:'SERVER',message:'服务器出错：'+String(e&&(e.errMsg||e.message)||e).slice(0,200)}}
 };

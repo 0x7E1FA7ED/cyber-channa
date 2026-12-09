@@ -14,7 +14,9 @@ const RULES={
   reviewStepThreshold:40000,// raw daily steps above this are flagged and can't win the weekly title
   metersPerStep:0.1,        // 1 step = 0.1 m of swimming, easy to read: 10,000 steps = 1 km
   maxDecor:30,
-  tzOffsetMinutes:480,      // Beijing time, UTC+8
+  tzOffsetMinutes:480,
+  settleHour:20,           // weekly PK closes and settles Sunday 20:00 Beijing time
+      // Beijing time, UTC+8
   weeklyTargetKm:3,         // = 50,000 counted steps per week
   dailyGoal:10000,          // shown on the records chart: 10,000 steps = 1 km of swimming
   rewards:{first:1000,second:800,third:500,target:200}, // first also wins the weekly tank; target bonus only for ranks 4+
@@ -30,6 +32,10 @@ function weekKey(ts){const d=local(ts);const dow=(d.getUTCDay()+6)%7;const m=new
 function prevWeekKey(ts){return weekKey(ts-7*86400000)}
 // The 7 day keys (YYYYMMDD) of a week id, Monday first; shift moves by whole weeks.
 function weekDays(week,shift=0){const y=+week.slice(0,4),m=+week.slice(4,6)-1,d=+week.slice(6,8);return Array.from({length:7},(_,i)=>{const t=new Date(Date.UTC(y,m,d+i+shift*7));return t.getUTCFullYear()+pad(t.getUTCMonth()+1)+pad(t.getUTCDate())})}
+// When a week's PK closes: Sunday settleHour:00 Beijing time, as a UTC timestamp.
+function weekCutoff(week){const y=+week.slice(0,4),m=+week.slice(4,6)-1,d=+week.slice(6,8);return Date.UTC(y,m,d+6,RULES.settleHour)-RULES.tzOffsetMinutes*60000}
+// The most recent week whose PK has closed at time ts (this week from Sunday 20:00 on, otherwise last week).
+function closedWeek(ts){const w=weekKey(ts);return ts>=weekCutoff(w)?w:prevWeekKey(ts)}
 // Start of the Beijing day containing ts, as a UTC timestamp.
 function dayStart(ts){const d=local(ts);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-RULES.tzOffsetMinutes*60000}
 
@@ -96,4 +102,4 @@ const cartCost=kept=>kept.reduce((a,d)=>a+(d.source==='bag'?0:(priceOf(d.id)||0)
 function scheduledTank(n){const L=RULES.tankRewards;return L[((n%L.length)+L.length)%L.length]}
 function tankRewardFor(n,owned){const L=RULES.tankRewards,have=new Set(owned||[]);
   for(let i=0;i<L.length;i++){const s=scheduledTank(n+i);if(!have.has(s))return s}return null}
-module.exports={scheduledTank,tankRewardFor,RULES,weekDays,applyCart,cartCost,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};
+module.exports={weekCutoff,closedWeek,scheduledTank,tankRewardFor,RULES,weekDays,applyCart,cartCost,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};

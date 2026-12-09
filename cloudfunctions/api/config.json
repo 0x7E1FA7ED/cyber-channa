@@ -1,6 +1,6 @@
 {
   "permissions": { "openapi": [] },
   "triggers": [
-    { "name": "weeklySettle", "type": "timer", "config": "0 5 0 * * 1 *" }
+    { "name": "weeklySettle", "type": "timer", "config": "0 0 20 * * 0 *" }
   ]
 }

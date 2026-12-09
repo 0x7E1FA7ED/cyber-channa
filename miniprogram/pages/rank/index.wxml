@@ -5,7 +5,7 @@
 </scroll-view>
 <view class="card rules" wx:if="{{tab==='week'}}">
   <view class="card-title">本周 PK 规则</view>
-  <view class="rule"><text class="ruleK">比赛时间</text><text>周一 0 点 – 周日 24 点（北京时间），周日 24 点结算</text></view>
+  <view class="rule"><text class="ruleK">比赛时间</text><text>周一 0 点 – 周日 20 点（北京时间），周日 20 点出结果</text></view>
   <view class="rule"><text class="ruleK">怎么比</text><text>比雷龙本周的游动距离：1 步 = 0.1 米，要装齐水泵、滤材、加热棒才算数</text></view>
   <view class="card-title sub2">奖励</view>
   <view class="rw rw1"><text class="rwRank">第 1 名</text><text class="rwVal"><text class="coin">1,000</text> 金币 + 限定鱼缸 +「周冠军」</text></view>
@@ -19,7 +19,7 @@
   <canvas type="2d" id="prize" class="prizeCv"></canvas>
   <view class="row"><text class="prizeName">{{prize.name}}</text><text class="muted">{{prize.desc}}</text></view>
   <view class="muted" wx:if="{{prize.kit.length}}">附送：{{prize.kitText}}（放进背包）</view>
-  <view class="muted" wx:if="{{tab==='week'}}">周日 24 点结算，冠军直接换上这个鱼缸，并显示在比赛榜的快照里。</view>
+  <view class="muted" wx:if="{{tab==='week'}}">周日 20 点出结果，冠军直接换上这个鱼缸，并显示在比赛榜的快照里。</view>
 </view>
 <view class="card me" wx:if="{{me&&tab!=='last'}}"><view class="row"><text>我的排名</text><text class="coin">{{me.rank?'#'+me.rank:'未上榜'}} · {{me.value}}</text></view></view>
 <view class="card" wx:if="{{tab==='last'&&last}}">

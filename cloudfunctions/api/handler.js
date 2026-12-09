@@ -160,7 +160,8 @@ const actions={
       const ts=Number(e.timestamp)*1000,day=R.dayKey(ts);
       if(R.weekKey(ts)!==week||day<firstDay||day>today)continue; // counted from the adoption day on
       const id=u.openid+'_'+day,old=await repo.get('steps',id);
-      const rec=R.applySteps(old,e.step,ok);
+      // After the Sunday 20:00 close, steps still earn coins but no longer add PK distance.
+      const rec=R.applySteps(old,e.step,ok&&now<R.weekCutoff(week));
       flagged=flagged||rec.flagged;
       if(old&&rec.steps===old.steps&&!rec.gain.coins&&!rec.gain.distance)continue;
       coins+=rec.gain.coins;distance+=rec.gain.distance;
@@ -217,8 +218,9 @@ const actions={
       me:{distance:mine?mine.distance:0,rank:myRank},tankReward:tankInfo(R.scheduledTank(await repo.count('settlements',{})))};
   },
 
+  // Latest settled PK: this week's from Sunday 20:00, otherwise last week's.
   async lastWeek(repo,u,ev,now){
-    const week=R.prevWeekKey(now);
+    const week=R.closedWeek(now);
     const s=await repo.get('settlements',week),mine=await repo.get('rewards',u.openid+'_'+week);
     return {week,settled:!!s,podium:s?(await withTanks(repo,s.podium)).map(({openid,...p})=>p):[],mine:mine?{rank:mine.rank,coins:mine.coins,title:mine.title,distance:mine.distance,tank:tankInfo(mine.tankReward)}:null,
       tankReward:s?tankInfo(s.tankReward):null};
