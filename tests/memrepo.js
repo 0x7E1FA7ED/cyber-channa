@@ -8,6 +8,7 @@ module.exports=function memRepo(){
     async set(c,id,d){col(c).set(id,clone(d))},
     async top(c,q,f,n){return [...col(c).values()].filter(d=>match(d,q)).sort((a,b)=>b[f]-a[f]).slice(0,n).map(clone)},
     async count(c,q){return [...col(c).values()].filter(d=>match(d,q)).length},
+    async many(c,ids){return ids.map(id=>col(c).get(id)).filter(Boolean).map(clone)},
     async all(c,q){return [...col(c).values()].filter(d=>match(d,q)).map(clone)},
   };
 };

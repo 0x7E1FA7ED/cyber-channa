@@ -9,10 +9,10 @@ const RULES={
   stepsPerCoin:100,         // 10,000 steps = 100 coins (est.)
   dailyStepCap:20000,       // steps above this don't count for coins, distance or ranking (est.)
   reviewStepThreshold:40000,// raw daily steps above this are flagged and can't win the weekly title
-  strideMeters:0.7,         // average adult stride (est.)
+  metersPerStep:0.1,        // 1 step = 0.1 m of swimming, easy to read: 10,000 steps = 1 km
   maxDecor:30,
   tzOffsetMinutes:480,      // Beijing time, UTC+8
-  weeklyTargetKm:35,        // ~50,000 counted steps per week
+  weeklyTargetKm:5,         // = 50,000 counted steps per week
   rewards:{first:1500,second:800,third:800,topPercent:10,topPercentCoins:300,target:200},
   maxTitlesPerMonth:2,      // anti-monopoly for weekly champion (est.)
 };
@@ -27,6 +27,9 @@ function prevWeekKey(ts){return weekKey(ts-7*86400000)}
 // Start of the Beijing day containing ts, as a UTC timestamp.
 function dayStart(ts){const d=local(ts);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-RULES.tzOffsetMinutes*60000}
 
+const round1=x=>Math.round(x*10)/10;
+// 856 m / 1.24 km
+function fmtDistance(m){m=Number(m)||0;return m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km'}
 const counted=steps=>Math.max(0,Math.min(Math.floor(steps)||0,RULES.dailyStepCap));
 const coinsFor=steps=>Math.floor(counted(steps)/RULES.stepsPerCoin);
 
@@ -39,8 +42,8 @@ function applySteps(rec,rawSteps,lifeOK){
   const out={...rec,steps:raw,flagged:rec.flagged||raw>RULES.reviewStepThreshold,gain:{coins:0,distance:0}};
   if(delta>0){
     const coinGain=coinsFor(now)-coinsFor(rec.counted);
-    const distGain=lifeOK?Math.round(delta*RULES.strideMeters):0;
-    out.counted=now;out.coins=rec.coins+coinGain;out.distance=rec.distance+distGain;
+    const distGain=lifeOK?round1(delta*RULES.metersPerStep):0;
+    out.counted=now;out.coins=rec.coins+coinGain;out.distance=round1(rec.distance+distGain);
     out.gain={coins:coinGain,distance:distGain};
   }
   return out;
@@ -65,4 +68,4 @@ function priceOf(id){const it=D.items.find(q=>q.id===id);return it?it.price:null
 // LED, substrate and each required-device role hold one item; buying a new one swaps the old one back to the bag.
 function slotKey(id){return D.gearRole(id)||(['led','sand'].includes(D.baseId(id))?D.baseId(id):null)}
 
-module.exports={RULES,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};
+module.exports={RULES,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};

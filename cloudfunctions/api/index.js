@@ -17,6 +17,7 @@ const repo={
     catch(e){if(!missingCollection(e))throw e;await ensure(c);await db.collection(c).doc(id).set({data:d})}},
   async top(c,q,field,limit){try{const r=await db.collection(c).where(where(q)).orderBy(field,'desc').limit(limit).get();return r.data}catch(e){if(missingCollection(e))return [];throw e}},
   async count(c,q){try{const r=await db.collection(c).where(where(q)).count();return r.total}catch(e){if(missingCollection(e))return 0;throw e}},
+  async many(c,ids){const out=[];for(let i=0;i<ids.length;i+=100){try{const r=await db.collection(c).where({_id:_.in(ids.slice(i,i+100))}).limit(100).get();out.push(...r.data)}catch(e){if(!missingCollection(e))throw e}}return out},
   async all(c,q){const out=[];for(let skip=0;;skip+=100){const r=await db.collection(c).where(where(q)).skip(skip).limit(100).get();out.push(...r.data);if(r.data.length<100)break}return out},
 };
 

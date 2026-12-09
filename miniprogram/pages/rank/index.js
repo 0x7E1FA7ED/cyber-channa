@@ -1,5 +1,8 @@
 const api=require('../../core/api.js');
 const D=require('../../core/data.js');
+const R=require('../../core/rules.js');
+const assets=require('../../core/assets.js');
+const {initCanvasAll,render}=require('../../core/view.js');
 const name=s=>D.species[s]?D.species[s][0]:'';
 const tk=s=>D.species[s]?D.tier(s).key:'common';
 
@@ -16,12 +19,28 @@ Page({
         this.setData({list:d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:name(r.s),value:r.steps+' 步'})),me:{rank:d.me.rank,value:d.me.steps+' 步'}});
       }else if(this.data.tab==='week'){
         const d=await api.call('weeklyRank');
-        this.setData({list:d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:(r.fishName||name(r.s)),value:(r.distance/1000).toFixed(2)+' km'})),me:{rank:d.me.rank,value:(d.me.distance/1000).toFixed(2)+' km'}});
+        this.setData({list:d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:(r.fishName||name(r.s)),value:R.fmtDistance(r.distance)})),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)}});
       }else{
         const d=await api.call('lastWeek');
-        this.setData({last:d,list:d.podium.map(r=>({...r,tierKey:tk(r.s),fish:(r.fishName||name(r.s)),value:(r.distance/1000).toFixed(2)+' km'}))});
+        this.setData({last:d,list:d.podium.map(r=>({...r,tierKey:tk(r.s),fish:(r.fishName||name(r.s)),value:R.fmtDistance(r.distance)}))});
       }
+      wx.nextTick(()=>this.drawSnapshots());
     }catch(e){api.toastError(e)}
     finally{this.setData({loading:false})}
+  },
+
+  // Static snapshot of each player's tank: draw the tank first, then again once the fish art arrives.
+  async drawSnapshots(){
+    const token=this.snapToken=(this.snapToken||0)+1,list=this.data.list;
+    const views=await initCanvasAll(this,'.snap');
+    for(const v of views){
+      if(token!==this.snapToken)return;
+      const row=list[Number(v.dataset.idx)];if(!row||!row.tank)continue;
+      const fishS=row.fishS,fishes=fishS==null?[]:[{s:fishS,id:row.rank||1}];
+      const draw=(img)=>{v.ctx.setTransform(v.k,0,0,v.k,0,0);render.setFishImages(img||[],[]);render.scene(v.ctx,v.w,v.h,row.tank.style,0,img?fishes:[],row.tank.decor||[])};
+      draw(null);
+      if(fishS!=null)assets.stillImage(v.canvas,fishS).then(img=>{if(token===this.snapToken)draw(img)},e=>console.warn('[snapshot art]',e));
+      await new Promise(r=>setTimeout(r,0)); // keep the page responsive while drawing many tanks
+    }
   },
 });

@@ -83,11 +83,11 @@ test('steps give coins and swim distance; re-syncing the same data is a no-op',a
   const repo=memRepo();await readyPlayer(repo,'a');
   const before=(await run(repo,'a',{action:'login'})).user.coins;
   let r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),8050]])});
-  assert.deepEqual(r.gain,{coins:80,distance:5635});assert.equal(r.user.coins,before+80);
+  assert.deepEqual(r.gain,{coins:80,distance:805});assert.equal(r.user.coins,before+80);
   r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),8050]])});
   assert.deepEqual(r.gain,{coins:0,distance:0});
   r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),30000]])});
-  assert.deepEqual(r.gain,{coins:120,distance:Math.round(11950*0.7)});
+  assert.deepEqual(r.gain,{coins:120,distance:1195});
   assert.equal(r.summary.todayCounted,R.RULES.dailyStepCap);
 });
 
@@ -100,13 +100,14 @@ test('without all three devices steps still earn coins but the fish does not swi
 test('steps from before adoption, last week, or the future are ignored',async()=>{
   const repo=memRepo();await readyPlayer(repo,'a'); // adopted Monday of this week
   const r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(-3),9000],[day(-7),9000],[day(1),9000],[day(-1),1000]])});
-  assert.deepEqual(r.gain,{coins:10,distance:700});
+  assert.deepEqual(r.gain,{coins:10,distance:100});
 });
 
 test('daily and weekly leaderboards rank players',async()=>{
   const repo=memRepo();
   for(const [id,steps] of [['a',5000],['b',12000],['c',9000]]){await readyPlayer(repo,id);await run(repo,id,{action:'syncSteps',weRunData:werun([[day(0),steps]])})}
   const d=await run(repo,'c',{action:'dailyRank'});assert.deepEqual(d.list.map(x=>x.steps),[12000,9000,5000]);assert.equal(d.me.rank,2);
+  assert.equal(d.list[0].tank.decor.length,3);assert.equal(d.list[0].fishS,D.pickSpecies(0.5));
   const w=await run(repo,'a',{action:'weeklyRank'});assert.equal(w.me.rank,3);assert.equal(w.list[0].nickname,'玩家b');
 });
 
@@ -125,5 +126,5 @@ test('Sunday settlement pays rewards once and crowns the winner',async()=>{
 
 test('flagged step counts cannot take the champion title',()=>{
   const r=R.weeklyRewards([{openid:'x',distance:30000,flagged:true},{openid:'y',distance:20000}]);
-  assert.equal(r[0].title,null);assert.equal(r[1].title,'周冠军');assert.equal(r[0].coins,1500);
+  assert.equal(r[0].title,null);assert.equal(r[1].title,'周冠军');assert.equal(r[0].coins,1500+200); // first place + weekly target
 });

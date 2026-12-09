@@ -2,6 +2,7 @@ const api=require('../../core/api.js');
 const {initCanvas,loop,render}=require('../../core/view.js');
 const assets=require('../../core/assets.js');
 const D=require('../../core/data.js');
+const R=require('../../core/rules.js');
 
 const tierOf=s=>D.tier(s);
 const itemName=id=>(D.items.find(q=>q.id===id)||{}).name||id;
@@ -10,7 +11,7 @@ const canDrag=id=>D.groundDecor(id)&&!D.mounted(id);
 Page({
   data:{loading:true,error:'',user:null,summary:null,fishTitle:'',tierKey:'',tierCn:'',
     decorList:[],editing:-1,editSize:1,editDepth:.88,editDraggable:false,dirty:false,syncing:false,
-    styles:D.styles.map((s,i)=>({i,name:s.name})),canvasH:230,weekKm:'0.0'},
+    styles:D.styles.map((s,i)=>({i,name:s.name})),canvasH:230,weekKm:'0 m'},
 
   onLoad(){const w=(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()).windowWidth;this.setData({canvasH:Math.round(w*.62)})},
 
@@ -33,7 +34,7 @@ Page({
     this.tank={...user.tank,decor:user.tank.decor.map(d=>({...d})),editing:this.data.editing};
     const t=tierOf(user.fish.s),sp=D.species[user.fish.s];
     this.setData({user,summary,fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,stars:D.stars(user.fish.s),odds:D.oddsPct(user.fish.s),
-      weekKm:((summary.weekDistance||0)/1000).toFixed(1),
+      weekKm:R.fmtDistance(summary.weekDistance),
       decorList:this.tank.decor.map((d,i)=>({i,id:d.id,name:itemName(d.id),fixed:!canDrag(d.id)})),dirty:false});
   },
 
@@ -57,7 +58,7 @@ Page({
     try{
       const d=await api.syncSteps();this.apply(d.user,d.summary);
       const g=d.gain;
-      wx.showToast({icon:'none',title:g.coins||g.distance?`+${g.coins} 金币 · 游了 ${(g.distance/1000).toFixed(2)} km`:(d.lifeOK?'步数已是最新':'设备不齐，雷龙没有游动')});
+      wx.showToast({icon:'none',title:g.coins||g.distance?`+${g.coins} 金币 · 游了 ${R.fmtDistance(g.distance)}`:(d.lifeOK?'步数已是最新':'设备不齐，雷龙没有游动')});
     }catch(e){api.toastError(e)}
     finally{this.setData({syncing:false})}
   },

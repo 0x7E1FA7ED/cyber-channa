@@ -1,5 +1,5 @@
 // Game API. Pure logic over a small repository interface so it can be unit-tested without the cloud.
-// repo: get(coll,id) set(coll,id,data) top(coll,where,field,limit) count(coll,where) all(coll,where)
+// repo: get(coll,id) set(coll,id,data) top(coll,where,field,limit) count(coll,where) all(coll,where) many(coll,ids)
 const D=require('./shared/data.js');
 const R=require('./shared/rules.js');
 
@@ -40,6 +40,14 @@ async function summary(repo,u,now){
   const rank=distance>0?(await repo.count('weeks',{week,distance:{$gt:distance}}))+1:null;
   return {day,week,todaySteps:today?today.steps:0,todayCounted:today?today.counted:0,weekDistance:distance,weekRank:rank,
     lifeOK:D.lifeOK(u.tank.decor),missing:D.missing(u.tank.decor).map(([role,name,id])=>({role,name,id,price:R.priceOf(id)}))};
+}
+
+// Current tank of each listed player, for leaderboard snapshots.
+async function withTanks(repo,rows){
+  const ids=[...new Set(rows.map(r=>r.openid).filter(Boolean))];
+  const users=ids.length?await repo.many('users',ids):[];
+  const byId=new Map(users.map(u=>[u.openid,u]));
+  return rows.map(r=>{const u=byId.get(r.openid);return u?{...r,tank:{style:u.tank.style,decor:u.tank.decor},fishS:u.fish&&u.fish.confirmed?u.fish.s:null}:{...r,tank:null,fishS:null}});
 }
 
 const actions={
@@ -130,33 +138,33 @@ const actions={
       await repo.set('steps',id,{...keep,openid:u.openid,day,week,nickname:u.nickname,avatar:u.avatar,s:u.fish.s,updatedAt:now});
     }
     const wid=u.openid+'_'+week,wk=await repo.get('weeks',wid);
-    await repo.set('weeks',wid,{openid:u.openid,week,distance:(wk?wk.distance:0)+distance,flagged:!!(wk&&wk.flagged)||flagged,
+    await repo.set('weeks',wid,{openid:u.openid,week,distance:R.round1((wk?wk.distance:0)+distance),flagged:!!(wk&&wk.flagged)||flagged,
       nickname:u.nickname,avatar:u.avatar,s:u.fish.s,fishName:u.fish.name||'',fishId:u.fish.id,updatedAt:now});
     u.coins+=coins;await saveUser(repo,u,now);
-    return {gain:{coins,distance},lifeOK:ok,user:publicUser(u),summary:await summary(repo,u,now)};
+    return {gain:{coins,distance:R.round1(distance)},lifeOK:ok,user:publicUser(u),summary:await summary(repo,u,now)};
   },
 
   async dailyRank(repo,u,ev,now){
     const day=/^\d{8}$/.test(ev.day||'')?ev.day:R.dayKey(now);
-    const top=await repo.top('steps',{day},'counted',50);
+    const top=await withTanks(repo,await repo.top('steps',{day},'counted',50));
     const mine=await repo.get('steps',u.openid+'_'+day);
     const myRank=mine&&mine.counted>0?(await repo.count('steps',{day,counted:{$gt:mine.counted}}))+1:null;
-    return {day,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,steps:r.counted,me:r.openid===u.openid})),me:{steps:mine?mine.counted:0,rank:myRank}};
+    return {day,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,steps:r.counted,tank:r.tank,fishS:r.fishS,me:r.openid===u.openid})),me:{steps:mine?mine.counted:0,rank:myRank}};
   },
 
   async weeklyRank(repo,u,ev,now){
     const week=/^\d{8}$/.test(ev.week||'')?ev.week:R.weekKey(now);
-    const top=await repo.top('weeks',{week},'distance',50);
+    const top=await withTanks(repo,await repo.top('weeks',{week},'distance',50));
     const mine=await repo.get('weeks',u.openid+'_'+week);
     const myRank=mine&&mine.distance>0?(await repo.count('weeks',{week,distance:{$gt:mine.distance}}))+1:null;
-    return {week,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,fishName:r.fishName,fishId:r.fishId,distance:r.distance,me:r.openid===u.openid})),
+    return {week,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,fishName:r.fishName,fishId:r.fishId,distance:r.distance,tank:r.tank,fishS:r.fishS,me:r.openid===u.openid})),
       me:{distance:mine?mine.distance:0,rank:myRank}};
   },
 
   async lastWeek(repo,u,ev,now){
     const week=R.prevWeekKey(now);
     const s=await repo.get('settlements',week),mine=await repo.get('rewards',u.openid+'_'+week);
-    return {week,settled:!!s,podium:s?s.podium:[],mine:mine?{rank:mine.rank,coins:mine.coins,title:mine.title,distance:mine.distance}:null};
+    return {week,settled:!!s,podium:s?(await withTanks(repo,s.podium)).map(({openid,...p})=>p):[],mine:mine?{rank:mine.rank,coins:mine.coins,title:mine.title,distance:mine.distance}:null};
   },
 };
 
@@ -176,7 +184,7 @@ async function settleWeek(repo,week,now){
     await repo.set('rewards',r.openid+'_'+week,{openid:r.openid,week,rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,createdAt:now});
   }
   const byId=new Map(entries.map(e=>[e.openid,e]));
-  const podium=results.slice(0,10).map(r=>{const e=byId.get(r.openid);return {rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,nickname:e.nickname,s:e.s,fishName:e.fishName,fishId:e.fishId}});
+  const podium=results.slice(0,10).map(r=>{const e=byId.get(r.openid);return {openid:r.openid,rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,nickname:e.nickname,s:e.s,fishName:e.fishName,fishId:e.fishId}});
   await repo.set('settlements',week,{week,players:results.length,podium,settledAt:now});
   return {week,players:results.length};
 }

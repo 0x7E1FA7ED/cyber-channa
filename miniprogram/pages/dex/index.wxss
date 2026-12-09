@@ -8,7 +8,11 @@
 .legend.sp,.epic.sp{box-shadow:0 6rpx 0 #0b1340,0 0 30rpx var(--glow)}
 .mine{outline:3rpx solid #b9f69c;outline-offset:-8rpx}
 .spTop{display:flex;justify-content:space-between;color:var(--rarity);font-weight:950;font-size:20rpx;letter-spacing:2rpx}
-.swatch{height:90rpx;border-radius:10rpx;margin:12rpx 0;position:relative;opacity:.9}
+.swatch{height:150rpx;border-radius:10rpx;margin:12rpx 0;position:relative;background:radial-gradient(ellipse,var(--glow),#182854 75%);overflow:hidden;display:flex;align-items:center;justify-content:center}
+/* atlas is 4x3 frames of 362x186; show frame 0 */
+.frame{width:280rpx;height:144rpx;overflow:hidden;position:relative}
+.atlas{position:absolute;left:0;top:0;width:1120rpx;height:432rpx}
+.loadingArt{position:absolute;inset:16rpx;border-radius:999rpx;opacity:.35}
 .mineTag{position:absolute;right:10rpx;bottom:8rpx;font-size:20rpx;background:#b9f69c;color:#13300d;border-radius:6rpx;padding:2rpx 10rpx;font-weight:900}
 .spName{font-weight:950;font-size:30rpx}.spLatin{font-size:20rpx;color:#c0d0f5;margin-bottom:8rpx}
 .spFoot{font-size:22rpx;color:#c0d0f5}.spOdds{color:var(--rarity);font-weight:950;font-size:28rpx}

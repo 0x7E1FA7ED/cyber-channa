@@ -43,10 +43,10 @@
   <view class="card-title">今日步数<button class="btn small primary" bindtap="sync" loading="{{syncing}}">同步微信步数</button></view>
   <view class="stats">
     <view><view class="big">{{summary.todaySteps}}</view><view class="muted">今日步数</view></view>
-    <view><view class="big">{{weekKm}} km</view><view class="muted">本周游动</view></view>
+    <view><view class="big">{{weekKm}}</view><view class="muted">本周游动</view></view>
     <view><view class="big">{{summary.weekRank?'#'+summary.weekRank:'—'}}</view><view class="muted">周 PK 排名</view></view>
   </view>
-  <view class="muted">每 100 步 1 金币，每天最多计 20,000 步。周日 24 点结算周 PK。</view>
+  <view class="muted">每步 = 雷龙游 0.1 米（1 万步 = 1 km）。每 100 步 1 金币，每天最多计 20,000 步。周日 24 点结算周 PK。</view>
 </view>
 
 <view class="card">
