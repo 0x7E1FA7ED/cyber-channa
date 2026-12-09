@@ -13,7 +13,8 @@ function newUser(openid,now){
 // A fish is pending until the player confirms adoption; until then it can be re-rolled.
 const confirmed=f=>!!(f&&f.confirmed);
 function publicFish(f){return f?{s:f.s,id:f.id,name:f.name||'',adoptedAt:f.adoptedAt,confirmed:confirmed(f)}:null}
-const tankInfo=s=>s==null||!D.styles[s]?null:{style:s,name:D.styles[s].name,en:D.styles[s].en,desc:D.styles[s].desc};
+const tankInfo=s=>s==null||!D.styles[s]?null:{style:s,name:D.styles[s].name,en:D.styles[s].en,desc:D.styles[s].desc,
+  kit:(D.styles[s].kit||[]).map(k=>{const it=D.items.find(i=>i.id===k.id);return it?it.name:k.id})};
 function publicUser(u){return {nickname:u.nickname,avatar:u.avatar,coins:u.coins,fish:publicFish(u.fish),tank:u.tank,ownedStyles:u.ownedStyles,bag:u.bag,titles:u.titles||[]}}
 function addBag(u,id,n=1){u.bag[id]=(u.bag[id]||0)+n;if(u.bag[id]<=0)delete u.bag[id]}
 
@@ -238,7 +239,8 @@ async function settleWeek(repo,week,now){
     u.coins+=r.coins;if(r.title)u.titles=[...(u.titles||[]),{week,title:r.title,s:u.fish&&u.fish.s,fishId:u.fish&&u.fish.id}];
     let won=null;
     if(r.title){u.ownedStyles=Array.isArray(u.ownedStyles)?u.ownedStyles:[R.RULES.defaultStyle];won=R.tankRewardFor(nth,u.ownedStyles);
-      if(won!=null){u.ownedStyles=[...u.ownedStyles,won];u.tank=u.tank||{decor:[]};u.tank.style=won;tankReward=won}}
+      if(won!=null){u.ownedStyles=[...u.ownedStyles,won];u.tank=u.tank||{decor:[]};u.tank.style=won;tankReward=won;
+        u.bag=u.bag||{};for(const k of D.styles[won].kit||[])addBag(u,k.id)}}  // the tank's starter decor goes to the bag
     await saveUser(repo,u,now);
     await repo.set('rewards',r.openid+'_'+week,{openid:r.openid,week,rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,tankReward:won,createdAt:now});
   }

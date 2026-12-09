@@ -8,6 +8,7 @@
   <view class="prizeHead"><text class="prizeTag">{{tab==='week'?'本周第一名奖励':'上周冠军获得'}}</text><text class="prizeEn">{{prize.en}}</text></view>
   <canvas type="2d" id="prize" class="prizeCv"></canvas>
   <view class="row"><text class="prizeName">{{prize.name}}</text><text class="muted">{{prize.desc}}</text></view>
+  <view class="muted" wx:if="{{prize.kit.length}}">附送：{{prize.kitText}}（放进背包）</view>
   <view class="muted" wx:if="{{tab==='week'}}">周日 24 点结算，冠军直接换上这个鱼缸，并显示在排行榜快照里。</view>
 </view>
 <view class="card me" wx:if="{{me&&tab!=='last'}}"><view class="row"><text>我的排名</text><text class="coin">{{me.rank?'#'+me.rank:'未上榜'}} · {{me.value}}</text></view></view>
