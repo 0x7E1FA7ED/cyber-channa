@@ -21,23 +21,33 @@
     "list": [
       {
         "pagePath": "pages/tank/index",
-        "text": "鱼缸"
+        "text": "鱼缸",
+        "iconPath": "images/tab/tank.png",
+        "selectedIconPath": "images/tab/tank-on.png"
       },
       {
         "pagePath": "pages/shop/index",
-        "text": "装饰"
+        "text": "装饰",
+        "iconPath": "images/tab/shop.png",
+        "selectedIconPath": "images/tab/shop-on.png"
       },
       {
         "pagePath": "pages/records/index",
-        "text": "记录"
+        "text": "记录",
+        "iconPath": "images/tab/records.png",
+        "selectedIconPath": "images/tab/records-on.png"
       },
       {
         "pagePath": "pages/dex/index",
-        "text": "图鉴"
+        "text": "图鉴",
+        "iconPath": "images/tab/dex.png",
+        "selectedIconPath": "images/tab/dex-on.png"
       },
       {
         "pagePath": "pages/rank/index",
-        "text": "每周PK"
+        "text": "每周PK",
+        "iconPath": "images/tab/rank.png",
+        "selectedIconPath": "images/tab/rank-on.png"
       }
     ]
   },

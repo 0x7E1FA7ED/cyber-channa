@@ -10,7 +10,7 @@ const canDrag=id=>D.groundDecor(id)&&!D.mounted(id);
 
 Page({
   data:{loading:true,error:'',user:null,summary:null,fishTitle:'',tierKey:'',tierCn:'',
-    decorList:[],bagList:[],editing:-1,editSize:1,editDepth:.88,editDraggable:false,dirty:false,syncing:false,
+    decorList:[],bagList:[],editing:-1,editSize:1,editMax:3.2,editDepth:.88,editDraggable:false,dirty:false,syncing:false,
     myTanks:[],canvasH:230,weekKm:'0 m'},
 
   onLoad(){const w=(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()).windowWidth;this.setData({canvasH:Math.round(w*.62)})},
@@ -96,7 +96,8 @@ Page({
   pickDecor(e){
     const i=Number(e.currentTarget.dataset.i),d=this.tank.decor[i];if(!d)return;
     const editing=this.data.editing===i?-1:i;this.tank.editing=editing;
-    this.setData({editing,editSize:d.size,editDepth:d.y,editDraggable:canDrag(d.id)});
+    const m=render.maxSize(d,this.tank.style);if(d.size>m)d.size=m;
+    this.setData({editing,editSize:d.size,editMax:m,editDepth:d.y,editDraggable:canDrag(d.id)});
   },
   touchTank(e){
     const i=this.data.editing,d=this.tank.decor[i];if(i<0||!d||!canDrag(d.id))return;
@@ -105,8 +106,8 @@ Page({
     d.y=D.clamp(((p.y/h-.22)/.65-.76)*2+.58,.58,.94);
     if(!this.data.dirty||Math.abs(this.data.editDepth-d.y)>.01)this.setData({dirty:true,editDepth:d.y});
   },
-  sizeChange(e){const d=this.tank.decor[this.data.editing];if(d){d.size=e.detail.value;this.setData({dirty:true,editSize:d.size})}},
-  depthChange(e){const d=this.tank.decor[this.data.editing];if(d){d.y=e.detail.value;this.setData({dirty:true,editDepth:d.y})}},
+  sizeChange(e){const d=this.tank.decor[this.data.editing];if(d){d.size=Math.min(e.detail.value,render.maxSize(d,this.tank.style));this.setData({dirty:true,editSize:d.size})}},
+  depthChange(e){const d=this.tank.decor[this.data.editing];if(d){d.y=e.detail.value;const m=render.maxSize(d,this.tank.style);if(d.size>m)d.size=m;this.setData({dirty:true,editDepth:d.y,editSize:d.size,editMax:m})}},
   async saveLayout(){
     try{const d=await api.call('layout',{decor:this.tank.decor});this.tank.editing=-1;this.setData({editing:-1});this.apply(d.user);wx.showToast({title:'布局已保存',icon:'success'})}
     catch(e){api.toastError(e)}

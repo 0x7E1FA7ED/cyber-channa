@@ -13,7 +13,7 @@ const canDrag=id=>D.groundDecor(id)&&!D.mounted(id);
 
 Page({
   data:{cats:cats.map(([id,name])=>({id,name})),cat:'gear',list:[],coins:0,canvasH:230,
-    cartView:[],sel:-1,selName:'',selDrag:false,selSize:1,selDepth:.88,total:0,afterCoins:0,busy:false},
+    cartView:[],sel:-1,selName:'',selDrag:false,selSize:1,selMax:3.2,selDepth:.88,total:0,afterCoins:0,busy:false},
   cart:[],
 
   onLoad(){this.cart=[];const w=(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()).windowWidth;this.setData({canvasH:Math.round(w*.5)})},
@@ -80,8 +80,8 @@ Page({
     this.cart.splice(i,1);this.setData({sel:Math.min(i,this.cart.length-1)});this.preview=null;this.refreshCart();this.refreshList();
   },
   clearCart(){this.cart=[];this.setData({sel:-1});this.preview=null;this.refreshCart();this.refreshList()},
-  sizeChange(e){const d=this.cart[this.data.sel];if(d){d.size=e.detail.value;this.preview=null}},
-  depthChange(e){const d=this.cart[this.data.sel];if(d){d.y=e.detail.value;this.preview=null;this.setData({selDepth:d.y})}},
+  sizeChange(e){const d=this.cart[this.data.sel];if(d){const m=render.maxSize(d,this.user.tank.style);d.size=Math.min(e.detail.value,m);this.preview=null;if(e.detail.value>m)this.setData({selSize:d.size})}},
+  depthChange(e){const d=this.cart[this.data.sel];if(d){d.y=e.detail.value;const m=render.maxSize(d,this.user.tank.style);if(d.size>m)d.size=m;this.preview=null;this.setData({selDepth:d.y,selSize:d.size,selMax:m})}},
 
   refreshCart(){
     const p=this.previewState(),total=R.cartCost(p.kept),sel=this.cart[this.data.sel];
@@ -89,7 +89,7 @@ Page({
     this.setData({
       cartView:this.cart.map((d,i)=>({i,id:d.id,name:itemOf(d.id).name,price:d.source==='bag'?0:itemOf(d.id).price,bag:d.source==='bag',dropped:!kept.has(d)})),
       total,afterCoins:this.user.coins-total,coins:this.user.coins,
-      selName:sel?itemOf(sel.id).name:'',selDrag:!!sel&&canDrag(sel.id),selSize:sel?sel.size:1,selDepth:sel?sel.y:.88,
+      selName:sel?itemOf(sel.id).name:'',selDrag:!!sel&&canDrag(sel.id),selSize:sel?sel.size:1,selMax:sel?render.maxSize(sel,this.user.tank.style):3.2,selDepth:sel?sel.y:.88,
       lifeAfter:D.lifeOK(p.decor),count:p.decor.length,
     });
   },

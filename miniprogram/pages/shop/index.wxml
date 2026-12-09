@@ -9,7 +9,7 @@
     <view wx:if="{{sel>=0}}" class="adjust">
       <view class="muted">{{selName}} · {{selDrag?'在上方鱼缸里拖动摆放':'固定位置 / 全缸效果'}}</view>
       <block wx:if="{{selDrag}}">
-        <view class="row muted">大小<slider class="grow" min="0.5" max="3.2" step="0.05" value="{{selSize}}" bindchanging="sizeChange" bindchange="sizeChange"/></view>
+        <view class="row muted">大小<slider class="grow" min="0.5" max="{{selMax}}" step="0.05" value="{{selSize}}" bindchanging="sizeChange" bindchange="sizeChange"/></view>
         <view class="row muted">前后<slider class="grow" min="0.58" max="0.94" step="0.01" value="{{selDepth}}" bindchanging="depthChange" bindchange="depthChange"/></view>
       </block>
     </view>

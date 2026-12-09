@@ -18,7 +18,7 @@
 <view wx:if="{{editing>=0}}" class="card edit">
   <view class="card-title">调整：{{decorList[editing].name}}<text class="muted">{{editDraggable?'在鱼缸里拖动摆放':'固定位置'}}</text></view>
   <block wx:if="{{editDraggable}}">
-    <view class="row muted">大小<slider class="grow" min="0.5" max="3.2" step="0.05" value="{{editSize}}" bindchanging="sizeChange" bindchange="sizeChange"/></view>
+    <view class="row muted">大小<slider class="grow" min="0.5" max="{{editMax}}" step="0.05" value="{{editSize}}" bindchanging="sizeChange" bindchange="sizeChange"/></view>
     <view class="row muted">前后<slider class="grow" min="0.58" max="0.94" step="0.01" value="{{editDepth}}" bindchanging="depthChange" bindchange="depthChange"/></view>
   </block>
   <view class="row actions">
