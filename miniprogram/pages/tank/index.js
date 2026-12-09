@@ -10,7 +10,7 @@ const canDrag=id=>D.groundDecor(id)&&!D.mounted(id);
 
 Page({
   data:{loading:true,error:'',user:null,summary:null,fishTitle:'',tierKey:'',tierCn:'',
-    decorList:[],editing:-1,editSize:1,editDepth:.88,editDraggable:false,dirty:false,syncing:false,
+    decorList:[],bagList:[],editing:-1,editSize:1,editDepth:.88,editDraggable:false,dirty:false,syncing:false,
     myTanks:[],canvasH:230,weekKm:'0 m'},
 
   onLoad(){const w=(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()).windowWidth;this.setData({canvasH:Math.round(w*.62)})},
@@ -33,9 +33,11 @@ Page({
     summary=summary||app.globalData.summary;
     this.tank={...user.tank,decor:user.tank.decor.map(d=>({...d})),editing:this.data.editing};
     const t=tierOf(user.fish.s),sp=D.species[user.fish.s];
-    this.setData({user,summary,myTanks:(user.ownedStyles||[user.tank.style]).filter(s=>D.styles[s]).map(s=>({style:s,name:D.styles[s].name})),fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,stars:D.stars(user.fish.s),odds:D.oddsPct(user.fish.s),
+    this.setData({user,myTanks:(user.ownedStyles||[user.tank.style]).filter(s=>D.styles[s]).map(s=>({style:s,name:D.styles[s].name})),fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,stars:D.stars(user.fish.s),odds:D.oddsPct(user.fish.s),
       weekKm:R.fmtDistance(summary.weekDistance),
-      decorList:this.tank.decor.map((d,i)=>({i,id:d.id,name:itemName(d.id),fixed:!canDrag(d.id)})),dirty:false});
+      decorList:this.tank.decor.map((d,i)=>({i,id:d.id,name:itemName(d.id),fixed:!canDrag(d.id),req:!!D.gearRole(d.id)})),
+      bagList:Object.entries(user.bag||{}).filter(([,n])=>n>0).map(([id,n])=>({id,n,name:itemName(id),req:!!D.gearRole(id)})).sort((a,b)=>b.req-a.req),
+      summary:{...summary,missing:(summary.missing||[]).map(m=>({...m,inBag:(user.bag||{})[m.id]>0}))},dirty:false});
   },
 
   async startView(){
@@ -87,6 +89,15 @@ Page({
   async saveLayout(){
     try{const d=await api.call('layout',{decor:this.tank.decor});this.tank.editing=-1;this.setData({editing:-1});this.apply(d.user);wx.showToast({title:'布局已保存',icon:'success'})}
     catch(e){api.toastError(e)}
+  },
+  // Backpack: install from the bag / take out of the tank with one tap.
+  async installItem(e){
+    const id=e.currentTarget.dataset.id;
+    try{const d=await api.call('install',{id});this.apply(d.user,d.summary)}catch(err){api.toastError(err)}
+  },
+  async uninstall(e){
+    const i=Number(e.currentTarget.dataset.i);
+    try{const d=await api.call('remove',{index:i});this.tank.editing=-1;this.setData({editing:-1});this.apply(d.user,d.summary)}catch(err){api.toastError(err)}
   },
   async removeDecor(){
     const i=this.data.editing;if(i<0)return;

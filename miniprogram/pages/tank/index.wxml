@@ -34,7 +34,8 @@
     <view class="muted">装齐三件设备后，步数才会计入游动距离和周日 PK。</view>
     <view class="row gear" wx:for="{{summary.missing}}" wx:key="id">
       <text>✕ {{item.name}}</text>
-      <button class="btn small primary" data-id="{{item.id}}" bindtap="buyGear">试装 / 购买 {{item.price}} ◈</button>
+      <button wx:if="{{item.inBag}}" class="btn small primary" data-id="{{item.id}}" bindtap="installItem">从背包安装</button>
+      <button wx:else class="btn small primary" data-id="{{item.id}}" bindtap="buyGear">试装 / 购买 {{item.price}} ◈</button>
     </view>
     <button wx:if="{{summary.missing.length>1}}" class="btn small gearAll" bindtap="gearAll">一键试装全部缺少的设备</button>
   </block>
@@ -51,9 +52,17 @@
 </view>
 
 <view class="card">
-  <view class="card-title">缸内物品 · {{decorList.length}}/30<button class="btn small" bindtap="goShop">＋ 去装饰</button></view>
-  <view class="chips">
-    <view wx:for="{{decorList}}" wx:key="i" class="tab {{editing===item.i?'on':''}}" data-i="{{item.i}}" bindtap="pickDecor">{{item.name}}</view>
+  <view class="card-title">背包 · 缸内 {{decorList.length}}/30<button class="btn small" bindtap="goShop">＋ 去装饰</button></view>
+  <view class="muted" wx:if="{{!decorList.length&&!bagList.length}}">背包是空的，去「装饰」买点东西吧。</view>
+  <view class="sec muted" wx:if="{{decorList.length}}">已安装 · 点名字调整位置</view>
+  <view class="row inv {{editing===item.i?'invOn':''}}" wx:for="{{decorList}}" wx:key="i">
+    <view class="invName" data-i="{{item.i}}" bindtap="pickDecor">{{item.name}}<text wx:if="{{item.req}}" class="reqTag">必要</text></view>
+    <button class="btn small" data-i="{{item.i}}" bindtap="uninstall">卸下</button>
+  </view>
+  <view class="sec muted" wx:if="{{bagList.length}}">未安装</view>
+  <view class="row inv" wx:for="{{bagList}}" wx:key="id">
+    <view class="invName">{{item.name}}<text class="muted"> ×{{item.n}}</text><text wx:if="{{item.req}}" class="reqTag">必要</text></view>
+    <button class="btn small primary" data-id="{{item.id}}" bindtap="installItem">安装</button>
   </view>
   <view class="card-title sub">我的鱼缸</view>
   <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll">

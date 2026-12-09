@@ -18,3 +18,8 @@
 .ok .card-title{color:var(--neon)}
 .tank{border-top:5rpx solid var(--ink);border-bottom:5rpx solid var(--ink)}
 .fish-name{text-shadow:0 4rpx 0 var(--ink)}
+.sec{margin:14rpx 0 6rpx;font-size:22rpx}
+.inv{padding:12rpx 14rpx;margin:8rpx 0;background:#33365e;border:4rpx solid var(--ink);border-radius:8rpx}
+.invOn{background:#4d5a8a;border-color:var(--neon)}
+.invName{flex:1;font-weight:800}
+.reqTag{margin-left:10rpx;font-size:20rpx;color:var(--ink);background:var(--neon);border-radius:4rpx;padding:2rpx 8rpx}
