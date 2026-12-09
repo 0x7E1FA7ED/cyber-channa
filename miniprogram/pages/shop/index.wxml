@@ -1,8 +1,8 @@
 <view class="studio">
-  <view class="row head"><view class="h">实时造景商店</view><view class="coin">◈ {{coins}}</view></view>
+  <view class="row head"><view class="h">装饰鱼缸</view><view class="coin">◈ {{coins}}</view></view>
   <canvas type="2d" id="studio" class="preview" style="height:{{canvasH}}px" bindtouchstart="touchStudio" bindtouchmove="touchStudio" disable-scroll="{{selDrag}}"></canvas>
   <view class="cart">
-    <view wx:if="{{!cartView.length}}" class="muted">先试装，满意后统一结算。预览不扣金币，也不会同步到排行榜。</view>
+    <view wx:if="{{!cartView.length}}" class="muted">先试装，满意后统一结算。预览不扣金币，也不会同步到比赛榜。</view>
     <scroll-view wx:else scroll-x class="chips">
       <view wx:for="{{cartView}}" wx:key="i" class="tab {{sel===item.i?'on':''}} {{item.dropped?'dropped':''}}" data-i="{{item.i}}" bindtap="select">{{item.name}} · {{item.bag?'背包':item.price+' ◈'}}</view>
     </scroll-view>

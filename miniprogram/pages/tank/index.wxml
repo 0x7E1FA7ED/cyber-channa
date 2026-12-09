@@ -51,7 +51,7 @@
 </view>
 
 <view class="card">
-  <view class="card-title">缸内物品 · {{decorList.length}}/30<button class="btn small" bindtap="goShop">＋ 去商店</button></view>
+  <view class="card-title">缸内物品 · {{decorList.length}}/30<button class="btn small" bindtap="goShop">＋ 去装饰</button></view>
   <view class="chips">
     <view wx:for="{{decorList}}" wx:key="i" class="tab {{editing===item.i?'on':''}}" data-i="{{item.i}}" bindtap="pickDecor">{{item.name}}</view>
   </view>
@@ -59,7 +59,7 @@
   <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll">
     <view wx:for="{{myTanks}}" wx:key="style" class="tab {{user.tank.style===item.style?'on':''}}" data-s="{{item.style}}" bindtap="useTank">{{item.name}}</view>
   </scroll-view>
-  <view class="muted">新鱼缸是每周 PK 第一名的奖励，去排行榜看看本周奖品。</view>
+  <view class="muted">新鱼缸是每周 PK 第一名的奖励，去「每周比赛」看看本周奖品。</view>
 </view>
 
 </block>
