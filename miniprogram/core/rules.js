@@ -15,9 +15,9 @@ const RULES={
   metersPerStep:0.1,        // 1 step = 0.1 m of swimming, easy to read: 10,000 steps = 1 km
   maxDecor:30,
   tzOffsetMinutes:480,      // Beijing time, UTC+8
-  weeklyTargetKm:5,         // = 50,000 counted steps per week
+  weeklyTargetKm:3,         // = 50,000 counted steps per week
   dailyGoal:10000,          // shown on the records chart: 10,000 steps = 1 km of swimming
-  rewards:{first:1500,second:800,third:800,topPercent:10,topPercentCoins:300,target:200},
+  rewards:{first:1000,second:800,third:500,target:200}, // first also wins the weekly tank; target bonus only for ranks 4+
   maxTitlesPerMonth:2,      // anti-monopoly for weekly champion (est.)
 };
 
@@ -63,12 +63,11 @@ function applySteps(rec,rawSteps,lifeOK){
 function weeklyRewards(entries){
   const R=RULES.rewards;
   const list=entries.filter(e=>e.distance>0).sort((a,b)=>b.distance-a.distance||String(a.openid).localeCompare(String(b.openid)));
-  const topN=Math.max(1,Math.ceil(list.length*R.topPercent/100));
   let champion=list.find(e=>!e.flagged&&(e.titlesThisMonth||0)<RULES.maxTitlesPerMonth);
   return list.map((e,i)=>{
     const rank=i+1;let coins=0;
-    if(rank===1)coins+=R.first;else if(rank<=3)coins+=rank===2?R.second:R.third;else if(rank<=topN)coins+=R.topPercentCoins;
-    if(e.distance>=RULES.weeklyTargetKm*1000)coins+=R.target;
+    if(rank===1)coins=R.first;else if(rank===2)coins=R.second;else if(rank===3)coins=R.third;
+    else if(e.distance>=RULES.weeklyTargetKm*1000)coins=R.target; // everyone else: bonus for reaching the weekly target
     return {openid:e.openid,rank,distance:e.distance,coins,title:champion&&champion.openid===e.openid?'周冠军':null};
   });
 }

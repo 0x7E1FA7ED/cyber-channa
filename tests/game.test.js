@@ -110,15 +110,15 @@ test('without all three devices steps still earn coins but the fish does not swi
   assert.deepEqual(r.gain,{coins:100,distance:0});assert.equal(r.lifeOK,false);
 });
 
-test('steps from last week or the future are ignored; earlier days this week count',async()=>{
+test('steps from before adoption, last week, or the future are ignored',async()=>{
   const repo=memRepo();await readyPlayer(repo,'a');
   const r=await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(-3),9000],[day(-7),9000],[day(1),9000],[day(-1),1000]])});
   assert.deepEqual(r.gain,{coins:10,distance:100});
-  // A fish adopted today still gets Monday's and Tuesday's steps.
+  // A fish adopted today does not get Monday's and Tuesday's steps.
   await run(repo,'n',{action:'setProfile',nickname:'新'});await run(repo,'n',{action:'adopt'},T,()=>0.5);await run(repo,'n',{action:'confirmAdopt'},T);
   for(const [,,gid] of D.requirements)await run(repo,'n',{action:'buy',id:gid});
   const n=await run(repo,'n',{action:'syncSteps',weRunData:werun([[day(-2),3000],[day(-1),2000]])});
-  assert.deepEqual(n.gain,{coins:50,distance:500});
+  assert.deepEqual(n.gain,{coins:0,distance:0});
 });
 
 test('distance stored under an older, larger rate is corrected on the next sync',async()=>{
@@ -152,7 +152,7 @@ test('records list the week day by day with what each day gave the fish',async()
   const r=await run(repo,'a',{action:'records'});
   assert.equal(r.week,'20261207');assert.equal(r.days.length,7);assert.equal(r.days[2].today,true);assert.equal(r.days[3].future,true);
   assert.deepEqual(r.days.slice(0,3).map(d=>[d.steps,d.distance,d.coins]),[[4000,400,40],[12000,1200,120],[25000,2000,200]]);
-  assert.equal(r.total.distance,3600);assert.equal(r.avg,Math.round(41000/3));assert.equal(r.target.pct,72);assert.equal(r.rank,1);
+  assert.equal(r.total.distance,3600);assert.equal(r.avg,Math.round(41000/3));assert.equal(r.target.pct,100);assert.equal(r.rank,1);
   assert.equal(r.nextWeek,null);assert.equal(r.prevWeek,null);
   // A player who started earlier can page back to an older week.
   const u=await repo.get('users','a');u.fish.adoptedAt=Date.parse('2026-11-25T04:00:00Z');await repo.set('users','a',u);
@@ -168,15 +168,15 @@ test('Sunday settlement pays rewards once and crowns the winner',async()=>{
   const before={a:await coins('a'),b:await coins('b'),c:await coins('c'),d:await coins('d')};
   const monday=Date.parse('2026-12-13T16:05:00Z');
   const s=await settleWeek(repo,R.prevWeekKey(monday),monday);assert.equal(s.players,4);
-  assert.equal(await coins('a')-before.a,1500);assert.equal(await coins('b')-before.b,800);assert.equal(await coins('c')-before.c,800);assert.equal(await coins('d')-before.d,0);
+  assert.equal(await coins('a')-before.a,1000);assert.equal(await coins('b')-before.b,800);assert.equal(await coins('c')-before.c,500);assert.equal(await coins('d')-before.d,0);
   assert.deepEqual((await settleWeek(repo,R.prevWeekKey(monday),monday)).skipped,true);
-  assert.equal(await coins('a')-before.a,1500);
+  assert.equal(await coins('a')-before.a,1000);
   const lw=await run(repo,'a',{action:'lastWeek'},monday);assert.equal(lw.mine.title,'周冠军');assert.equal(lw.podium[0].nickname,'玩家a');
 });
 
 test('flagged step counts cannot take the champion title',()=>{
   const r=R.weeklyRewards([{openid:'x',distance:30000,flagged:true},{openid:'y',distance:20000}]);
-  assert.equal(r[0].title,null);assert.equal(r[1].title,'周冠军');assert.equal(r[0].coins,1500+200); // first place + weekly target
+  assert.equal(r[0].title,null);assert.equal(r[1].title,'周冠军');assert.equal(r[0].coins,1000); // first place; no target bonus on the podium
 });
 
 test('everyone starts in the square tank and tank styles cannot be picked',async()=>{
@@ -216,4 +216,9 @@ test('records start at the week the player began: no paging back before it',asyn
   const repo=memRepo();await readyPlayer(repo,'p');
   const r=await run(repo,'p',{action:'records'});assert.equal(r.prevWeek,null);assert.equal(r.week,R.weekKey(T));
   assert.equal((await run(repo,'p',{action:'records',week:R.prevWeekKey(T)})).week,R.weekKey(T));
+});
+
+test('ranks 4+ get 200 coins only if they swam the 3 km weekly target',()=>{
+  const r=R.weeklyRewards([{openid:'a',distance:9000},{openid:'b',distance:8000},{openid:'c',distance:7000},{openid:'d',distance:3000},{openid:'e',distance:2999}]);
+  assert.deepEqual(r.map(x=>x.coins),[1000,800,500,200,0]);
 });

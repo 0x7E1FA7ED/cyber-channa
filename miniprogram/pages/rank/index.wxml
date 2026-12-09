@@ -3,7 +3,7 @@
   <view class="tab {{tab==='week'?'on':''}}" data-tab="week" bindtap="pick">本周 PK</view>
   <view class="tab {{tab==='last'?'on':''}}" data-tab="last" bindtap="pick">上周结果</view>
 </scroll-view>
-<view class="card" wx:if="{{tab==='week'}}"><view class="muted">按雷龙本周游动距离排名，周日 24 点结算。第 1 名 1,500 金币和「周冠军」称号，第 2–3 名 800，前 10% 300，游满 5 km（5 万步）再加 200。</view></view>
+<view class="card" wx:if="{{tab==='week'}}"><view class="muted">按雷龙本周游动距离排名，周日 24 点结算。第 1 名 1,000 金币 + 限定鱼缸 +「周冠军」称号，第 2 名 800，第 3 名 500；其余玩家游满 3 km（3 万步）得 200。</view></view>
 <view class="card prize" wx:if="{{prize&&tab!=='day'}}">
   <view class="prizeHead"><text class="prizeTag">{{tab==='week'?'本周第一名奖励':'上周冠军获得'}}</text><text class="prizeEn">{{prize.en}}</text></view>
   <canvas type="2d" id="prize" class="prizeCv"></canvas>
