@@ -22,6 +22,7 @@ Page({
       if(!d.user.nickname||!d.user.fish||!d.user.fish.confirmed){wx.navigateTo({url:'/pages/adopt/index'});return}
       this.apply(d.user,d.summary);
       await this.startView();
+      this.autoSync();this.checkReward();
     }catch(e){console.error(e);this.setData({error:e.message||String(e)})}
     finally{this.setData({loading:false})}
   },
@@ -61,6 +62,26 @@ Page({
     wx.switchTab({url:'/pages/shop/index'});
   },
 
+  // Background step sync when the tank opens (at most every 10 minutes), so nobody misses the Sunday 20:00 close.
+  async autoSync(){
+    const app=getApp(),now=Date.now();if(now-(app.globalData.lastAutoSync||0)<600000)return;
+    app.globalData.lastAutoSync=now;
+    try{const d=await api.syncSteps({silent:true});this.apply(d.user,d.summary);
+      const g=d.gain;if(g.coins||g.distance)wx.showToast({icon:'none',title:`已同步步数：+${g.coins} 金币 · 游了 ${R.fmtDistance(g.distance)}`})}
+    catch(e){if(!e.silent)console.warn('[auto sync]',e)}
+  },
+  // Once per settled week: tell the player how they placed and what they won.
+  async checkReward(){
+    const week=R.closedWeek(Date.now());if(wx.getStorageSync('rewardSeen')===week)return;
+    try{
+      const d=await api.call('lastWeek');if(!d.settled)return;
+      wx.setStorageSync('rewardSeen',week);if(!d.mine)return;
+      const m=d.mine,parts=[`第 ${m.rank} 名，游了 ${R.fmtDistance(m.distance)}`];
+      if(m.coins)parts.push(`获得 ${m.coins} 金币`);if(m.title)parts.push(`拿下「${m.title}」`);if(m.tank)parts.push(`赢得限定鱼缸「${m.tank.name}」，已经换上，附送的装饰在背包里`);
+      await wx.showModal({title:m.title?'周冠军！':'本周 PK 结果',content:parts.join('，')+'。',showCancel:false,confirmText:'好的'});
+      if(m.tank){const r=await api.refresh();this.apply(r.user,r.summary)}
+    }catch(e){console.warn('[reward]',e)}
+  },
   async sync(){
     if(this.data.syncing)return;this.setData({syncing:true});
     try{

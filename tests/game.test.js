@@ -246,3 +246,24 @@ test('re-rolls always leave enough coins for the three required devices',async()
   assert.equal(n,Math.floor((R.RULES.startCoins-reserve)/R.RULES.rerollCost));
   assert.ok(d.user.coins>=reserve);assert.equal(d.user.rerollsLeft,0);
 });
+
+test('decor purchases cannot spend the money needed for missing required devices',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'q',{gear:false});
+  const reserve=D.requirements.reduce((a,[,,id])=>a+R.priceOf(id),0);
+  const u=await repo.get('users','q');u.coins=reserve+50;await repo.set('users','q',u);
+  const pricey=D.items.find(i=>!D.gearRole(i.id)&&i.price>50);
+  await assert.rejects(run(repo,'q',{action:'buy',id:pricey.id}),e=>e.code==='NEED_GEAR_COINS');
+  // Buying the devices themselves is always allowed.
+  for(const [,,gid] of D.requirements)await run(repo,'q',{action:'buy',id:gid});
+  assert.equal((await run(repo,'q',{action:'login'})).summary.lifeOK,true);
+});
+
+test('names that fail the content check are rejected',async()=>{
+  const {setTextCheck}=require('../cloudfunctions/api/handler.js');
+  setTextCheck(async t=>!t.includes('坏'));
+  try{
+    const repo=memRepo();
+    await assert.rejects(run(repo,'t',{action:'setProfile',nickname:'坏名字'}),e=>e.code==='BAD_TEXT');
+    assert.equal((await run(repo,'t',{action:'setProfile',nickname:'好名字'})).user.nickname,'好名字');
+  }finally{setTextCheck(async()=>true)}
+});

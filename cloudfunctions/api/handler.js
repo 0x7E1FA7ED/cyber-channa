@@ -5,6 +5,11 @@ const R=require('./shared/rules.js');
 
 class GameError extends Error{constructor(code,msg){super(msg);this.code=code}}
 const fail=(code,msg)=>{throw new GameError(code,msg)};
+// Content check for player-written text (nickname, fish name). The cloud entry wires WeChat's msgSecCheck in;
+// tests and local runs accept everything.
+let textCheck=async()=>true;
+function setTextCheck(fn){textCheck=fn}
+async function checkText(u,text){if(text&&!(await textCheck(text,u.openid)))fail('BAD_TEXT','名字里有不合适的内容，换一个吧')}
 const cleanText=(s,max=18)=>String(s??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,max);
 
 function newUser(openid,now){
@@ -19,6 +24,9 @@ const tankInfo=s=>s==null||!D.styles[s]?null:{style:s,name:D.styles[s].name,en:D
 // so re-rolling the fish can never leave them unable to keep it alive.
 function gearReserve(u){const decor=(u.tank&&u.tank.decor)||[],bag=u.bag||{};
   return D.requirements.reduce((a,[role,,id])=>decor.some(d=>D.gearRole(D.decorId(d))===role)||Object.keys(bag).some(k=>bag[k]>0&&D.gearRole(k)===role)?a:a+R.priceOf(id),0)}
+// Purchases may not eat into the money for still-missing required devices (checked on the state after the purchase;
+// nothing is saved when it fails).
+function keepReserve(u){const r=gearReserve(u);if(u.coins<r)fail('NEED_GEAR_COINS','要先给水泵、滤材、加热棒留 '+r+' 金币，先买齐必要设备吧')}
 const rerollsLeft=u=>Math.max(0,Math.floor((u.coins-gearReserve(u))/R.RULES.rerollCost));
 function publicUser(u){return {nickname:u.nickname,avatar:u.avatar,coins:u.coins,reserve:gearReserve(u),rerollsLeft:rerollsLeft(u),fish:publicFish(u.fish),tank:u.tank,ownedStyles:u.ownedStyles,bag:u.bag,titles:u.titles||[]}}
 function addBag(u,id,n=1){u.bag[id]=(u.bag[id]||0)+n;if(u.bag[id]<=0)delete u.bag[id]}
@@ -71,7 +79,7 @@ const actions={
   async login(repo,u,ev,now){return {user:publicUser(u),summary:await summary(repo,u,now),rules:R.RULES}},
 
   async setProfile(repo,u,ev,now){
-    const nickname=cleanText(ev.nickname);if(!nickname)fail('BAD_NAME','请先填写昵称');
+    const nickname=cleanText(ev.nickname);if(!nickname)fail('BAD_NAME','请先填写昵称');await checkText(u,nickname);
     u.nickname=nickname;if(ev.avatar)u.avatar=String(ev.avatar).slice(0,512);
     await saveUser(repo,u,now);return {user:publicUser(u)};
   },
@@ -104,14 +112,14 @@ const actions={
     return {user:publicUser(u)};
   },
 
-  async rename(repo,u,ev,now){if(!u.fish)fail('NO_FISH','还没有领养雷龙');u.fish.name=cleanText(ev.name);await saveUser(repo,u,now);return {user:publicUser(u)}},
+  async rename(repo,u,ev,now){if(!u.fish)fail('NO_FISH','还没有领养雷龙');const name=cleanText(ev.name);await checkText(u,name);u.fish.name=name;await saveUser(repo,u,now);return {user:publicUser(u)}},
 
 
   // Buying installs the item straight into the tank.
   async buy(repo,u,ev,now){
     const price=R.priceOf(ev.id);if(price==null)fail('BAD_ITEM','商品不存在');
     if(u.coins<price)fail('NO_COINS','金币不足，多走几步再来');
-    installInto(u,ev.id);u.coins-=price;
+    installInto(u,ev.id);u.coins-=price;keepReserve(u);
     await saveUser(repo,u,now);return {user:publicUser(u),summary:await summary(repo,u,now)};
   },
 
@@ -129,7 +137,7 @@ const actions={
     u.coins-=cost;
     for(const [id,n] of Object.entries(fromBag))addBag(u,id,-n);
     replaced.forEach(id=>addBag(u,id));
-    u.tank.decor=decor;
+    u.tank.decor=decor;keepReserve(u);
     await saveUser(repo,u,now);
     return {user:publicUser(u),summary:await summary(repo,u,now),spent:cost};
   },
@@ -266,4 +274,4 @@ async function handle(repo,openid,ev,now=Date.now(),rand=Math.random){
   return fn(repo,u,ev,now,rand);
 }
 
-module.exports={handle,settleWeek,actions,GameError};
+module.exports={handle,settleWeek,actions,GameError,setTextCheck};

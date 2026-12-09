@@ -1,7 +1,13 @@
 const cloud=require('wx-server-sdk');
 cloud.init({env:cloud.DYNAMIC_CURRENT_ENV});
 const db=cloud.database(),_=db.command;
-const {handle,settleWeek}=require('./handler.js');
+const {handle,settleWeek,setTextCheck}=require('./handler.js');
+// WeChat content security check (required for user-written names). Fails open if the API itself errors,
+// so a misconfigured permission doesn't lock players out; a 'risky'/'review' verdict rejects.
+setTextCheck(async(content,openid)=>{
+  try{const r=await cloud.openapi.security.msgSecCheck({content,version:2,scene:1,openid});return !(r&&r.result&&r.result.suggest&&r.result.suggest!=='pass')}
+  catch(e){console.warn('[msgSecCheck]',e&&(e.errCode||e.message));if(e&&e.errCode===87014)return false;return true}
+});
 const R=require('./shared/rules.js');
 
 // Translate the handler's tiny query format ({field:value} or {field:{$gt:n}}) to cloud db.

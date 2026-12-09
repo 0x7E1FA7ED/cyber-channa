@@ -1,5 +1,5 @@
 {
-  "permissions": { "openapi": [] },
+  "permissions": { "openapi": ["security.msgSecCheck"] },
   "triggers": [
     { "name": "weeklySettle", "type": "timer", "config": "0 0 20 * * 0 *" }
   ]
