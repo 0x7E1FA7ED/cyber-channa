@@ -42,12 +42,16 @@ async function summary(repo,u,now){
     lifeOK:D.lifeOK(u.tank.decor),missing:D.missing(u.tank.decor).map(([role,name,id])=>({role,name,id,price:R.priceOf(id)}))};
 }
 
-// Current tank of each listed player, for leaderboard snapshots.
+// Current tank, fish and nickname of each listed player, so leaderboards match what players have now
+// (rows only store what was true at their last step sync).
 async function withTanks(repo,rows){
   const ids=[...new Set(rows.map(r=>r.openid).filter(Boolean))];
   const users=ids.length?await repo.many('users',ids):[];
   const byId=new Map(users.map(u=>[u.openid,u]));
-  return rows.map(r=>{const u=byId.get(r.openid);return u?{...r,tank:{style:u.tank.style,decor:u.tank.decor},fishS:u.fish&&u.fish.confirmed?u.fish.s:null}:{...r,tank:null,fishS:null}});
+  return rows.map(r=>{const u=byId.get(r.openid);if(!u)return {...r,tank:null,fishS:null};
+    const f=u.fish&&u.fish.confirmed?u.fish:null;
+    return {...r,nickname:u.nickname||r.nickname,avatar:u.avatar||r.avatar,s:f?f.s:r.s,fishName:f?(f.name||''):r.fishName,fishId:f?f.id:r.fishId,
+      tank:{style:u.tank.style,decor:u.tank.decor},fishS:f?f.s:null}});
 }
 
 const actions={
@@ -149,7 +153,7 @@ const actions={
     const top=await withTanks(repo,await repo.top('steps',{day},'counted',50));
     const mine=await repo.get('steps',u.openid+'_'+day);
     const myRank=mine&&mine.counted>0?(await repo.count('steps',{day,counted:{$gt:mine.counted}}))+1:null;
-    return {day,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,steps:r.counted,tank:r.tank,fishS:r.fishS,me:r.openid===u.openid})),me:{steps:mine?mine.counted:0,rank:myRank}};
+    return {day,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,fishName:r.fishName||'',steps:r.counted,tank:r.tank,fishS:r.fishS,me:r.openid===u.openid})),me:{steps:mine?mine.counted:0,rank:myRank}};
   },
 
   async weeklyRank(repo,u,ev,now){

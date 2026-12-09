@@ -4,6 +4,7 @@ const R=require('../../core/rules.js');
 const assets=require('../../core/assets.js');
 const {initCanvasAll,render}=require('../../core/view.js');
 const name=s=>D.species[s]?D.species[s][0]:'';
+const label=r=>r.fishName?r.fishName+' · '+name(r.s):name(r.s);
 const tk=s=>D.species[s]?D.tier(s).key:'common';
 
 Page({
@@ -16,13 +17,13 @@ Page({
     try{
       if(this.data.tab==='day'){
         const d=await api.call('dailyRank');
-        this.setData({list:d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:name(r.s),value:r.steps+' 步'})),me:{rank:d.me.rank,value:d.me.steps+' 步'}});
+        this.setData({list:d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:r.steps+' 步'})),me:{rank:d.me.rank,value:d.me.steps+' 步'}});
       }else if(this.data.tab==='week'){
         const d=await api.call('weeklyRank');
-        this.setData({list:d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:(r.fishName||name(r.s)),value:R.fmtDistance(r.distance)})),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)}});
+        this.setData({list:d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:R.fmtDistance(r.distance)})),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)}});
       }else{
         const d=await api.call('lastWeek');
-        this.setData({last:d,list:d.podium.map(r=>({...r,tierKey:tk(r.s),fish:(r.fishName||name(r.s)),value:R.fmtDistance(r.distance)}))});
+        this.setData({last:d,list:d.podium.map(r=>({...r,tierKey:tk(r.s),fish:label(r),value:R.fmtDistance(r.distance)}))});
       }
       wx.nextTick(()=>this.drawSnapshots());
     }catch(e){api.toastError(e)}

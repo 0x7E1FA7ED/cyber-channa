@@ -111,6 +111,14 @@ test('daily and weekly leaderboards rank players',async()=>{
   const w=await run(repo,'a',{action:'weeklyRank'});assert.equal(w.me.rank,3);assert.equal(w.list[0].nickname,'玩家b');
 });
 
+test('leaderboards show the player\'s current fish, not the one stored at sync time',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a');
+  await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),3000]])});
+  const u=await repo.get('users','a');u.fish={...u.fish,s:27,name:'极夜'};u.nickname='新名字';await repo.set('users','a',u);
+  const d=await run(repo,'a',{action:'dailyRank'}),w=await run(repo,'a',{action:'weeklyRank'});
+  for(const row of [d.list[0],w.list[0]]){assert.equal(row.s,27);assert.equal(row.fishS,27);assert.equal(row.fishName,'极夜');assert.equal(row.nickname,'新名字')}
+});
+
 test('Sunday settlement pays rewards once and crowns the winner',async()=>{
   const repo=memRepo();
   for(const [id,steps] of [['a',20000],['b',15000],['c',3000],['d',1000]]){await readyPlayer(repo,id);await run(repo,id,{action:'syncSteps',weRunData:werun([[day(0),steps]])})}
