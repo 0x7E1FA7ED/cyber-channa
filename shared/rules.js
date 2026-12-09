@@ -7,7 +7,7 @@ const RULES={
   defaultStyle:2,          // everyone starts with the square tank
   tankRewards:[3,0,1],     // weekly champion tank by settled week number: 溪流缸, 南美缸, 潮流缸, then repeats
 
-  startCoins:2000,          // the 3 required devices (690) plus room to decorate
+  startCoins:1500,          // the 3 required devices (640 cheapest) plus room for a few decor items
   rerollCost:50,            // re-roll the species before confirming adoption 
   stepsPerCoin:100,         // 10,000 steps = 100 coins (est.)
   dailyStepCap:20000,       // steps above this don't count for coins, distance or ranking (est.)
