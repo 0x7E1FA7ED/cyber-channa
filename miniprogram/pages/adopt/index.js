@@ -4,7 +4,7 @@ const assets=require('../../core/assets.js');
 const D=require('../../core/data.js');
 
 Page({
-  data:{step:'name',nickname:'',busy:false,fish:null,speciesName:'',tierKey:'',tierCn:'',stars:'',coins:0,cost:20,artError:''},
+  data:{tierOdds:D.tierOdds(),revealKey:0,tierEn:'',odds:'',sizeCls:'',bodyCm:0,step:'name',nickname:'',busy:false,fish:null,speciesName:'',tierKey:'',tierCn:'',stars:'',coins:0,cost:20,artError:''},
 
   onShow(){
     const g=getApp().globalData,u=g.user;
@@ -45,7 +45,7 @@ Page({
 
   async reveal(fish){
     const t=D.tier(fish.s);
-    this.setData({step:fish.confirmed?'done':'pending',artError:'',fish,speciesName:D.species[fish.s][0],latin:D.species[fish.s][1],tierKey:t.key,tierCn:t.cn,stars:D.stars(fish.s)});
+    this.setData({step:fish.confirmed?'done':'pending',artError:'',fish,tierEn:t.en,odds:D.oddsPct(fish.s),sizeCls:D.species[fish.s][2],bodyCm:D.species[fish.s][3],revealKey:this.data.revealKey+1,speciesName:D.species[fish.s][0],latin:D.species[fish.s][1],tierKey:t.key,tierCn:t.cn,stars:D.stars(fish.s)});
     await new Promise(r=>wx.nextTick(r));
     try{
       if(!this.view)this.view=await initCanvas(this,'#portrait');

@@ -9,15 +9,27 @@
   <block wx:elif="{{step==='adopt'}}">
     <view class="h1">领养你的雷龙</view>
     <view class="muted p">28 种雷龙随机出现，小型 70% · 中型 30%。第一次免费，不满意可以花金币重抽，确认领养后就不能再换了。</view>
+    <view class="odds">
+      <view wx:for="{{tierOdds}}" wx:key="key" class="oddsCell {{item.key}}"><view class="oddsPct">{{item.pct}}</view><view class="oddsName">{{item.cn}} · {{item.count}} 种</view></view>
+    </view>
     <view class="egg">✦</view>
     <button class="btn primary wide" bindtap="adopt" loading="{{busy}}">免费领养</button>
   </block>
   <block wx:else>
-    <view class="h1 tier-{{tierKey}}">{{tierCn}} {{stars}}</view>
-    <canvas type="2d" id="portrait" class="portrait"></canvas>
-    <view wx:if="{{artError}}" class="muted center err">{{artError}}</view>
-    <view class="name">{{speciesName}}</view>
-    <view class="muted center">{{latin}}</view>
+    <view class="reveal {{tierKey}}">
+      <view class="revealTop"><text>FIRST CHANNA</text><text>{{tierEn}}</text></view>
+      <view class="revealTitle" id="t{{revealKey}}">{{tierCn}}！</view>
+      <view class="drawArt">
+        <view class="revealRays"></view>
+        <view class="sparkles"><text>✦</text><text>✧</text><text>✦</text><text>✧</text><text>✦</text></view>
+        <canvas type="2d" id="portrait" class="portrait pop{{revealKey%2}}"></canvas>
+        <view class="revealBadge">{{stars}}</view>
+      </view>
+      <view wx:if="{{artError}}" class="muted center err">{{artError}}</view>
+      <view class="name">{{speciesName}}</view>
+      <view class="muted center">{{latin}} · {{sizeCls}} · 最大 {{bodyCm}} cm</view>
+      <view class="probability">领养概率 <text class="prob">{{odds}}</text></view>
+    </view>
     <block wx:if="{{step==='pending'}}">
       <view class="muted p center">不满意可以重抽，确认领养后就不能再换了。当前金币 <text class="coin">{{coins}}</text></view>
       <view class="row two">

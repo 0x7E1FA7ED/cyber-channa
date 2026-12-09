@@ -10,3 +10,33 @@
 .center{text-align:center}
 .two>button{flex:1}
 .err{color:#ffbe75;margin:10rpx 0;word-break:break-all}
+
+.odds{display:grid;grid-template-columns:repeat(4,1fr);gap:12rpx;margin-bottom:10rpx}
+.oddsCell{text-align:center;padding:16rpx 6rpx;border-radius:12rpx;background:#1d2c63;border:2rpx solid var(--rarity)}
+.oddsPct{font-size:32rpx;font-weight:950;color:var(--rarity)}.oddsName{font-size:20rpx;color:#c0d0f5;margin-top:4rpx}
+.common{--rarity:#b7d2ff;--glow:#709eff;--shade:#294e93;--deep:#1d306a}
+.rare{--rarity:#8bfbff;--glow:#39dce9;--shade:#1d5f86;--deep:#173660}
+.epic{--rarity:#efb8ff;--glow:#c281ff;--shade:#5a3a96;--deep:#2b2266}
+.legend{--rarity:#ffe996;--glow:#ffc452;--shade:#7a5a2a;--deep:#3b2c4e}
+.reveal{text-align:center;border:3rpx solid var(--rarity);border-radius:24rpx;padding:20rpx;background:linear-gradient(160deg,var(--shade),var(--deep));box-shadow:0 0 50rpx var(--glow);margin-bottom:28rpx}
+.revealTop{display:flex;justify-content:space-between;color:var(--rarity);font-weight:950;font-size:22rpx;letter-spacing:4rpx;padding:0 10rpx}
+.revealTitle{font-size:60rpx;font-weight:1000;color:var(--rarity);text-shadow:0 6rpx #192151,0 0 30rpx var(--glow);margin:6rpx 0 14rpx}
+.drawArt{position:relative;height:380rpx;border-radius:16rpx;overflow:hidden;border:2rpx solid var(--rarity);background:radial-gradient(ellipse,var(--glow),#182854 70%)}
+.revealRays{position:absolute;width:180%;height:0;padding-bottom:180%;left:-40%;top:50%;transform:translateY(-50%);background:repeating-conic-gradient(from 0deg,#ffffff24 0 10deg,transparent 10deg 27deg);-webkit-mask-image:radial-gradient(circle,#000,transparent 57%);animation:rays 15s linear infinite}
+.common .revealRays{opacity:.45}
+.sparkles{position:absolute;inset:0;pointer-events:none}
+.sparkles text{position:absolute;color:var(--rarity);font-size:30rpx;animation:twinkle 1.4s ease-in-out infinite alternate}
+.sparkles text:nth-child(1){left:10%;top:18%}.sparkles text:nth-child(2){left:84%;top:14%;animation-delay:.3s}.sparkles text:nth-child(3){left:76%;top:72%;animation-delay:.6s}.sparkles text:nth-child(4){left:16%;top:76%;animation-delay:.9s}.sparkles text:nth-child(5){left:50%;top:8%;animation-delay:1.2s}
+.common .sparkles{display:none}
+.portrait{position:relative;width:100%;height:380rpx;display:block}
+.pop0{animation:fishReveal0 .65s cubic-bezier(.15,.8,.35,1.2) both}.pop1{animation:fishReveal1 .65s cubic-bezier(.15,.8,.35,1.2) both}
+.revealBadge{position:absolute;bottom:16rpx;left:50%;transform:translateX(-50%);background:#101b4de6;color:var(--rarity);border:2rpx solid var(--rarity);padding:6rpx 24rpx;font-weight:950;letter-spacing:6rpx;border-radius:10rpx;font-size:24rpx}
+.probability{margin-top:12rpx;color:#c0d0f5;font-size:24rpx}
+.prob{display:inline-block;font-size:56rpx;font-weight:1000;color:var(--rarity);text-shadow:0 0 24rpx var(--glow);margin-left:8rpx;animation:probReveal .5s ease-out both}
+.legend .prob{font-size:72rpx}
+.legend .drawArt{box-shadow:inset 0 0 48rpx #ffdf9b90}.epic .drawArt{box-shadow:inset 0 0 40rpx #e7b7ff66}
+@keyframes rays{to{transform:translateY(-50%) rotate(360deg)}}
+@keyframes fishReveal0{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
+@keyframes fishReveal1{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
+@keyframes twinkle{0%{opacity:.1}100%{opacity:1}}
+@keyframes probReveal{from{transform:scale(.6)}to{transform:scale(1)}}

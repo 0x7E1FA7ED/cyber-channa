@@ -14,7 +14,7 @@
   <view wx:if="{{!list.length&&!loading}}" class="muted">还没有记录，去同步一下微信步数吧。</view>
   <view class="row line {{item.me?'mine':''}}" wx:for="{{list}}" wx:key="rank">
     <view class="rk rk{{item.rank}}">{{item.rank}}</view>
-    <view class="who"><view class="nm">{{item.nickname||'匿名'}}<text wx:if="{{item.title}}" class="ttl">{{item.title}}</text></view><view class="muted">{{item.fish}}</view></view>
+    <view class="who"><view class="nm">{{item.nickname||'匿名'}}<text wx:if="{{item.title}}" class="ttl">{{item.title}}</text></view><view class="muted tier-{{item.tierKey}}">{{item.fish}}</view></view>
     <view class="val">{{item.value}}</view>
   </view>
 </view>

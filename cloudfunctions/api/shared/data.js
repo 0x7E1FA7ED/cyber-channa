@@ -36,5 +36,10 @@ function gearRole(id){return ['gear-8','gear-2'].includes(id)?'pump':id==='gear-
 function missing(decor){return requirements.filter(([r])=>!decor.some(d=>gearRole(decorId(d))===r))}
 function lifeOK(decor){return missing(decor).length===0}
 
-module.exports={species,odds,tier,pickSpecies,stars,styles,groups,items,baseId,variant,lightColors,sandColors,
+// Adoption chance as a percentage string (adoption always yields a fish, so odds/100).
+function oddsPct(i){const p=odds[i]/100;return (p>=1?p.toFixed(p%1?1:0):p.toFixed(2).replace(/0$/,''))+'%'}
+// Total chance per rarity tier, for the adoption screen.
+function tierOdds(){const order=['common','rare','epic','legend'],m={};species.forEach((_,i)=>{const t=tier(i);m[t.key]=m[t.key]||{...t,bp:0,count:0};m[t.key].bp+=odds[i];m[t.key].count++});return order.filter(k=>m[k]).map(k=>({...m[k],pct:(m[k].bp/100).toFixed(m[k].bp%100?1:0)+'%'}))}
+
+module.exports={species,odds,tier,pickSpecies,stars,oddsPct,tierOdds,styles,groups,items,baseId,variant,lightColors,sandColors,
   clamp,seed,groundDecor,decorId,decorHas,decorObject,mounted,requirements,gearRole,missing,lifeOK};

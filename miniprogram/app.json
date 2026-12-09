@@ -1,5 +1,11 @@
 {
-  "pages": ["pages/tank/index","pages/adopt/index","pages/shop/index","pages/rank/index"],
+  "pages": [
+    "pages/tank/index",
+    "pages/adopt/index",
+    "pages/shop/index",
+    "pages/dex/index",
+    "pages/rank/index"
+  ],
   "window": {
     "navigationBarBackgroundColor": "#17295b",
     "navigationBarTextStyle": "white",
@@ -7,11 +13,27 @@
     "backgroundColor": "#101438"
   },
   "tabBar": {
-    "color": "#9fb3e6", "selectedColor": "#8df2ff", "backgroundColor": "#141d4a", "borderStyle": "black",
+    "color": "#9fb3e6",
+    "selectedColor": "#8df2ff",
+    "backgroundColor": "#141d4a",
+    "borderStyle": "black",
     "list": [
-      {"pagePath": "pages/tank/index", "text": "鱼缸"},
-      {"pagePath": "pages/shop/index", "text": "商店"},
-      {"pagePath": "pages/rank/index", "text": "排行 · 周PK"}
+      {
+        "pagePath": "pages/tank/index",
+        "text": "鱼缸"
+      },
+      {
+        "pagePath": "pages/shop/index",
+        "text": "商店"
+      },
+      {
+        "pagePath": "pages/dex/index",
+        "text": "图鉴"
+      },
+      {
+        "pagePath": "pages/rank/index",
+        "text": "排行 · 周PK"
+      }
     ]
   },
   "style": "v2",

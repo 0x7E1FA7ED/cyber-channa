@@ -8,7 +8,7 @@
 <view class="top row">
   <view>
     <view class="fish-name" bindtap="rename">{{fishTitle}} <text class="muted">✎</text></view>
-    <view class="muted"><text class="tier-{{tierKey}}">{{tierCn}}</text> · {{speciesName}} · {{speciesSize}}</view>
+    <view class="muted"><text class="tier-{{tierKey}}">{{tierCn}} {{stars}}</text> · {{speciesName}} · {{speciesSize}} · {{odds}}</view>
   </view>
   <view class="coin">◈ {{user.coins}}</view>
 </view>

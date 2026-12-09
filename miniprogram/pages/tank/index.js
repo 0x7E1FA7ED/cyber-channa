@@ -32,7 +32,7 @@ Page({
     summary=summary||app.globalData.summary;
     this.tank={...user.tank,decor:user.tank.decor.map(d=>({...d})),editing:this.data.editing};
     const t=tierOf(user.fish.s),sp=D.species[user.fish.s];
-    this.setData({user,summary,fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,
+    this.setData({user,summary,fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,stars:D.stars(user.fish.s),odds:D.oddsPct(user.fish.s),
       weekKm:((summary.weekDistance||0)/1000).toFixed(1),
       decorList:this.tank.decor.map((d,i)=>({i,id:d.id,name:itemName(d.id),fixed:!canDrag(d.id)})),dirty:false});
   },
