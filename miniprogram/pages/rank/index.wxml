@@ -1,5 +1,6 @@
 <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll">
   <view class="tab {{tab==='week'?'on':''}}" data-tab="week" bindtap="pick">本周 PK</view>
+  <view class="tab {{tab==='prize'?'on':''}}" data-tab="prize" bindtap="pick">本周奖励</view>
   <view class="tab {{tab==='day'?'on':''}}" data-tab="day" bindtap="pick">今日步数</view>
   <view class="tab {{tab==='last'?'on':''}}" data-tab="last" bindtap="pick">上周结果</view>
 </scroll-view>
@@ -7,19 +8,21 @@
   <view class="card-title">本周 PK 规则</view>
   <view class="rule"><text class="ruleK">比赛时间</text><text>周一 0 点 – 周日 20 点（北京时间），周日 20 点出结果</text></view>
   <view class="rule"><text class="ruleK">怎么比</text><text>比雷龙本周的游动距离：1 步 = 0.1 米，要装齐水泵、滤材、加热棒</text></view>
-  <view class="card-title sub2">奖励</view>
+  <view class="muted note">当天步数超过 4 万会被标记复核，复核前不能拿周冠军。</view>
+</view>
+<view class="card rules" wx:if="{{tab==='prize'}}">
+  <view class="card-title">本周奖励</view>
   <view class="rw rw1"><text class="rwRank">第 1 名</text><text class="rwVal"><text class="coin">1,000</text> 金币 + 限定鱼缸</text></view>
   <view class="rw rw2"><text class="rwRank">第 2 名</text><text class="rwVal"><text class="coin">800</text> 金币</text></view>
   <view class="rw rw3"><text class="rwRank">第 3 名</text><text class="rwVal"><text class="coin">500</text> 金币</text></view>
   <view class="rw"><text class="rwRank">其他</text><text class="rwVal">游满 3 km（3 万步）得 <text class="coin">200</text> 金币</text></view>
-  <view class="muted note">当天步数超过 4 万会被标记复核，复核前不能拿周冠军。</view>
 </view>
-<view class="card prize" wx:if="{{prize&&tab!=='day'}}">
-  <view class="prizeHead"><text class="prizeTag">{{tab==='week'?'本周第一名奖励':'上周冠军获得'}}</text><text class="prizeEn">{{prize.en}}</text></view>
+<view class="card prize" wx:if="{{prize&&(tab==='prize'||tab==='last')}}">
+  <view class="prizeHead"><text class="prizeTag">{{tab==='prize'?'本周第一名奖励':'上周冠军获得'}}</text><text class="prizeEn">{{prize.en}}</text></view>
   <canvas type="2d" id="prize" class="prizeCv"></canvas>
   <view class="row"><text class="prizeName">{{prize.name}}</text><text class="muted">{{prize.desc}}</text></view>
   <view class="muted" wx:if="{{prize.kit.length}}">附送：{{prize.kitText}}（放进背包）</view>
-  <view class="muted" wx:if="{{tab==='week'}}">周日 20 点出结果，冠军直接换上这个鱼缸，并显示在比赛榜的快照里。</view>
+  <view class="muted" wx:if="{{tab==='prize'}}">周日 20 点出结果，冠军直接换上这个鱼缸，并显示在比赛榜的快照里。</view>
 </view>
 <view class="card remind" wx:if="{{tab==='week'&&remindOn!==null}}">
   <view class="row"><view><view class="remindT">周日 18:00 提醒我同步</view><view class="muted">PK 20 点截止，提前 2 小时发一条微信通知。每周要点一次。</view></view>
@@ -31,12 +34,23 @@
   <view wx:elif="{{last.mine}}">我上周第 {{last.mine.rank}} 名，获得 <text class="coin">{{last.mine.coins}}</text> 金币<text wx:if="{{last.mine.title}}"> · {{last.mine.title}}</text><text wx:if="{{last.mine.tank}}"> · 新鱼缸「{{last.mine.tank.name}}」已换上</text></view>
   <view wx:else class="muted">上周没有参赛记录。</view>
 </view>
-<view class="card list">
+<view class="card list" wx:if="{{tab!=='prize'}}">
+  <view class="muted tapHint" wx:if="{{list.length}}">点击玩家可以看鱼缸大图</view>
   <view wx:if="{{!list.length&&!loading}}" class="muted">还没有记录，去同步一下微信步数吧。</view>
-  <view class="row line {{item.me?'mine':''}}" wx:for="{{list}}" wx:key="rank">
+  <view class="row line {{item.me?'mine':''}}" wx:for="{{list}}" wx:key="rank" data-idx="{{index}}" bindtap="openTank">
     <view class="rk rk{{item.rank}}">{{item.rank}}</view>
     <view class="snapBox"><image wx:if="{{item.snap}}" class="snap" src="{{item.snap}}" mode="aspectFill"/><canvas wx:elif="{{item.tank}}" type="2d" class="snap" data-idx="{{index}}"></canvas></view>
     <view class="who"><view class="nm">{{item.nickname||'匿名'}}<text wx:if="{{item.title}}" class="ttl">{{item.title}}</text></view><view class="fishLine"><text class="tierChip chip-{{item.tierKey}}">{{item.tierCn}} {{item.stars}}</text><text class="tier-{{item.tierKey}} fishNm">{{item.fish}}</text></view></view>
     <view class="val">{{item.value}}</view>
+  </view>
+</view>
+<view class="bigMask" wx:if="{{big}}" bindtap="closeTank" catchtouchmove="noop">
+  <view class="bigCard card" catchtap="noop">
+    <view class="row bigHead"><view><view class="nm">{{big.nickname||'匿名'}}<text wx:if="{{big.title}}" class="ttl">{{big.title}}</text></view>
+      <view class="fishLine"><text class="tierChip chip-{{big.tierKey}}">{{big.tierCn}} {{big.stars}}</text><text class="tier-{{big.tierKey}} fishNm">{{big.fish}}</text></view></view>
+      <view class="val">{{big.value}}</view></view>
+    <canvas type="2d" id="big" class="bigCv"></canvas>
+    <view class="muted">{{big.tankName}}</view>
+    <button class="btn wide" bindtap="closeTank">关闭</button>
   </view>
 </view>

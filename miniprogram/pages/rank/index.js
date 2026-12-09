@@ -2,7 +2,7 @@ const api=require('../../core/api.js');
 const D=require('../../core/data.js');
 const R=require('../../core/rules.js');
 const assets=require('../../core/assets.js');
-const {initCanvas,initCanvasAll,render}=require('../../core/view.js');
+const {initCanvas,initCanvasAll,loop,render}=require('../../core/view.js');
 
 // Tank snapshots are rendered once per distinct tank (style + decor + fish) and saved as PNG files.
 // A row whose tank hasn't changed reuses the saved file instead of re-rendering.
@@ -25,24 +25,29 @@ const withTier=r=>D.species[r.s]?{...r,tierCn:D.tier(r.s).cn,stars:D.stars(r.s)}
 const PRIZE_DECOR=[{id:'gear-8',x:.86,y:.61,size:.8},{id:'gear-10',x:.72,y:.61,size:.8},{id:'gear-3',x:.94,y:.61,size:.8}]; // the three required devices only
 
 Page({
-  data:{remindOn:null,tab:'week',list:[],me:null,last:null,prize:null,loading:false},
+  data:{remindOn:null,tab:'week',list:[],me:null,last:null,prize:null,loading:false,big:null},
   onShow(){this.load();this.refreshRemind()},
+  onHide(){this.closeTank()},onUnload(){this.closeTank()},
+  noop(){},
   refreshRemind(){
     const id=require('../../config.js').remindTmplId,u=getApp().globalData.user;
     this.setData({remindOn:!id||/^YOUR_/.test(id)?null:!!(u&&u.remindWeek===R.weekKey(Date.now()))});
   },
   async remind(){const ok=await api.askRemind();if(ok)wx.showToast({title:'周日 18:00 提醒你',icon:'none'});this.refreshRemind()},
   onPullDownRefresh(){this.load().then(()=>wx.stopPullDownRefresh())},
-  pick(e){this.setData({tab:e.currentTarget.dataset.tab,list:[],me:null,prize:null},()=>this.load())},
+  pick(e){this.closeTank();this.setData({tab:e.currentTarget.dataset.tab,list:[],me:null,prize:null},()=>this.load())},
   async load(){
     this.setData({loading:true});
     try{
       if(this.data.tab==='day'){
         const d=await api.call('dailyRank');
         this.setData({list:withSnaps(d.list.map(withTier).map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:r.steps+' 步'}))),me:{rank:d.me.rank,value:d.me.steps+' 步'}});
+      }else if(this.data.tab==='prize'){
+        const d=await api.call('weeklyRank');
+        this.setData({list:[],me:null,prize:withKit(d.tankReward)});
       }else if(this.data.tab==='week'){
         const d=await api.call('weeklyRank');
-        this.setData({list:withSnaps(d.list.map(withTier).map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:R.fmtDistance(r.distance)}))),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)},prize:withKit(d.tankReward)});
+        this.setData({list:withSnaps(d.list.map(withTier).map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:R.fmtDistance(r.distance)}))),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)}});
       }else{
         const d=await api.call('lastWeek');
         this.setData({last:d,prize:withKit(d.tankReward),list:withSnaps(d.podium.map(withTier).map(r=>({...r,tierKey:tk(r.s),fish:label(r),value:R.fmtDistance(r.distance)})))});
@@ -60,6 +65,21 @@ Page({
       render.scene(v.ctx,v.w,v.h,p.style,2.4,[],[...PRIZE_DECOR,...((D.styles[p.style]||{}).kit||[])]);
     }catch(e){console.warn('[prize]',e)}
   },
+
+  // Large live view of one player's tank, opened by tapping a leaderboard row.
+  openTank(e){
+    const row=this.data.list[Number(e.currentTarget.dataset.idx)];if(!row||!row.tank)return;
+    const st=D.styles[row.tank.style]||{};
+    this.setData({big:{...row,tankName:st.name?st.name+' · '+(st.desc||''):''}},async()=>{
+      try{
+        const v=await initCanvas(this,'#big'),token=this.bigToken=(this.bigToken||0)+1;
+        const fishes=row.fishS==null?[]:[{s:row.fishS,id:1}];
+        this.bigLoop=loop(v,(c,w,h,t)=>render.scene(c,w,h,row.tank.style,t,v.fish[row.fishS]?fishes:[],row.tank.decor||[]));
+        if(row.fishS!=null){const art=await assets.fishImages(v.canvas,row.fishS);if(token===this.bigToken){v.fish=art.fish;v.turn=art.turn}}
+      }catch(err){console.warn('[big tank]',err)}
+    });
+  },
+  closeTank(){this.bigToken=(this.bigToken||0)+1;if(this.bigLoop){this.bigLoop.stop();this.bigLoop=null}if(this.data.big)this.setData({big:null})},
 
   // Static snapshot of each player's tank: draw the tank first, then again once the fish art arrives.
   async drawSnapshots(){
