@@ -47,10 +47,16 @@ Page({
   },
   stopView(){if(this.running){this.running.stop();this.running=null}},
 
-  // Life support: buy a missing device (installs it directly).
-  async buyGear(e){
-    const id=e.currentTarget.dataset.id;
-    try{const d=await api.call('buy',{id});this.apply(d.user,d.summary);wx.showToast({title:'已安装',icon:'success'})}catch(err){api.toastError(err)}
+  // Life support: like v12, missing devices go through the studio preview (from the bag if owned).
+  buyGear(e){
+    const id=e.currentTarget.dataset.id,bag=(this.data.user.bag||{})[id]>0;
+    getApp().globalData.pendingCart=[{id,source:bag?'bag':'buy'}];
+    wx.switchTab({url:'/pages/shop/index'});
+  },
+  gearAll(){
+    const bag=this.data.user.bag||{};
+    getApp().globalData.pendingCart=this.data.summary.missing.map(m=>({id:m.id,source:bag[m.id]>0?'bag':'buy'}));
+    wx.switchTab({url:'/pages/shop/index'});
   },
 
   async sync(){

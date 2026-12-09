@@ -57,11 +57,24 @@ test('re-rolls cost coins and stop once adoption is confirmed',async()=>{
 test('buying installs; one-per-slot items swap the old one to the bag',async()=>{
   const repo=memRepo();await readyPlayer(repo,'a');
   let r=await run(repo,'a',{action:'login'});assert.equal(r.summary.lifeOK,true);
-  const u=await repo.get('users','a');u.coins=800;await repo.set('users','a',u);
+  const u=await repo.get('users','a');u.coins=800;await repo.set('users','a',u); // fixed budget for this test
   await run(repo,'a',{action:'buy',id:'led-1'});r=await run(repo,'a',{action:'buy',id:'led-2'});
   assert.equal(r.user.tank.decor.filter(d=>d.id.startsWith('led')).length,1);assert.equal(r.user.bag['led-1'],1);
   r=await run(repo,'a',{action:'install',id:'led-1'});assert.equal(r.user.bag['led-2'],1);assert.ok(!r.user.bag['led-1']);
   await assert.rejects(run(repo,'a',{action:'buy',id:'cave-9'}),{code:'NO_COINS'});
+});
+
+test('studio checkout applies the whole cart and charges once',async()=>{
+  const repo=memRepo();await run(repo,'a',{action:'setProfile',nickname:'阿龙'});await run(repo,'a',{action:'adopt'});await run(repo,'a',{action:'confirmAdopt'});
+  const cart=[{id:'gear-8',source:'buy'},{id:'gear-10',source:'buy'},{id:'gear-3',source:'buy'},{id:'led-1',source:'buy'},{id:'led-2',source:'buy'},{id:'rock-1',source:'buy',x:.3,y:.8,size:2}];
+  const cost=R.priceOf('gear-8')+R.priceOf('gear-10')+R.priceOf('gear-3')+R.priceOf('led-2')+R.priceOf('rock-1'); // led-1 replaced in cart, not charged
+  let r=await run(repo,'a',{action:'checkout',cart});
+  assert.equal(r.spent,cost);assert.equal(r.user.coins,R.RULES.startCoins-cost);assert.equal(r.summary.lifeOK,true);
+  assert.equal(r.user.tank.decor.length,5);const rock=r.user.tank.decor.find(d=>d.id==='rock-1');assert.equal(rock.size,2);assert.equal(rock.x,.3);
+  r=await run(repo,'a',{action:'checkout',cart:[{id:'led-4',source:'buy'}]});assert.equal(r.user.bag['led-2'],1);
+  r=await run(repo,'a',{action:'checkout',cart:[{id:'led-2',source:'bag'}]});assert.equal(r.spent,0);assert.equal(r.user.bag['led-4'],1);assert.ok(!r.user.bag['led-2']);
+  await assert.rejects(run(repo,'a',{action:'checkout',cart:[{id:'led-2',source:'bag'}]}),{code:'NOT_IN_BAG'});
+  await assert.rejects(run(repo,'a',{action:'checkout',cart:[{id:'cave-9',source:'buy'},{id:'cave-9',source:'buy'},{id:'cave-9',source:'buy'},{id:'cave-9',source:'buy'},{id:'cave-9',source:'buy'}]}),{code:'NO_COINS'});
 });
 
 test('removing a required device turns life support off',async()=>{

@@ -34,8 +34,9 @@
     <view class="muted">装齐三件设备后，步数才会计入游动距离和周日 PK。</view>
     <view class="row gear" wx:for="{{summary.missing}}" wx:key="id">
       <text>✕ {{item.name}}</text>
-      <button class="btn small primary" data-id="{{item.id}}" bindtap="buyGear">购买并安装 {{item.price}} ◈</button>
+      <button class="btn small primary" data-id="{{item.id}}" bindtap="buyGear">试装 / 购买 {{item.price}} ◈</button>
     </view>
+    <button wx:if="{{summary.missing.length>1}}" class="btn small gearAll" bindtap="gearAll">一键试装全部缺少的设备</button>
   </block>
 </view>
 

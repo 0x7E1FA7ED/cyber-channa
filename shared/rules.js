@@ -4,7 +4,7 @@
 const D=require('./data.js');
 
 const RULES={
-  startCoins:1000,          // enough for the 3 required devices (690) plus a few decor items
+  startCoins:2000,          // the 3 required devices (690) plus room to decorate
   rerollCost:20,            // re-roll the species before confirming adoption (same as v12)
   stepsPerCoin:100,         // 10,000 steps = 100 coins (est.)
   dailyStepCap:20000,       // steps above this don't count for coins, distance or ranking (est.)
@@ -68,4 +68,19 @@ function priceOf(id){const it=D.items.find(q=>q.id===id);return it?it.price:null
 // LED, substrate and each required-device role hold one item; buying a new one swaps the old one back to the bag.
 function slotKey(id){return D.gearRole(id)||(['led','sand'].includes(D.baseId(id))?D.baseId(id):null)}
 
-module.exports={RULES,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};
+// v12 studio: apply a try-on cart to the installed decor. One-per-tank slots (LED, substrate, each
+// required device) keep only the cart's last pick and replace what is installed; replaced items go back to the bag.
+function applyCart(decor,cart){
+  const last=new Map();cart.forEach((d,i)=>{const k=slotKey(d.id);if(k)last.set(k,i)});
+  const kept=cart.filter((d,i)=>{const k=slotKey(d.id);return !k||last.get(k)===i});
+  let ds=(decor||[]).map(d=>({...d}));const replaced=[];
+  for(const d of kept){
+    const k=slotKey(d.id);
+    if(k)ds=ds.filter(q=>{if(slotKey(q.id)===k){replaced.push(q.id);return false}return true});
+    ds.push(D.decorObject(d,ds.length));
+  }
+  return {decor:ds,replaced,kept};
+}
+const cartCost=kept=>kept.reduce((a,d)=>a+(d.source==='bag'?0:(priceOf(d.id)||0)),0);
+
+module.exports={RULES,applyCart,cartCost,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};

@@ -103,6 +103,25 @@ const actions={
     await saveUser(repo,u,now);return {user:publicUser(u),summary:await summary(repo,u,now)};
   },
 
+  // v12 studio checkout: everything tried on is applied at once and paid in one go.
+  async checkout(repo,u,ev,now){
+    const cart=(Array.isArray(ev.cart)?ev.cart:[]).slice(0,R.RULES.maxDecor).map(d=>({id:String(d&&d.id),source:d&&d.source==='bag'?'bag':'buy',x:d&&d.x,y:d&&d.y,size:d&&d.size}));
+    if(!cart.length)fail('EMPTY_CART','试装清单是空的');
+    if(cart.some(d=>R.priceOf(d.id)==null))fail('BAD_ITEM','商品不存在');
+    const {decor,replaced,kept}=R.applyCart(u.tank.decor,cart);
+    if(decor.length>R.RULES.maxDecor)fail('TANK_FULL','鱼缸最多 '+R.RULES.maxDecor+' 件装饰，请先收回一些');
+    const fromBag={};kept.filter(d=>d.source==='bag').forEach(d=>{fromBag[d.id]=(fromBag[d.id]||0)+1});
+    for(const [id,n] of Object.entries(fromBag))if((u.bag[id]||0)<n)fail('NOT_IN_BAG','背包物品不足');
+    const cost=R.cartCost(kept);
+    if(u.coins<cost)fail('NO_COINS','金币不足，试装仍然保留');
+    u.coins-=cost;
+    for(const [id,n] of Object.entries(fromBag))addBag(u,id,-n);
+    replaced.forEach(id=>addBag(u,id));
+    u.tank.decor=decor;
+    await saveUser(repo,u,now);
+    return {user:publicUser(u),summary:await summary(repo,u,now),spent:cost};
+  },
+
   async install(repo,u,ev,now){
     if(!(u.bag[ev.id]>0))fail('NOT_IN_BAG','背包里没有这件物品');
     addBag(u,ev.id,-1);installInto(u,ev.id);
