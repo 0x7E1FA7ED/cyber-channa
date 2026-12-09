@@ -8,7 +8,7 @@ const odds=[1000, 900, 850, 800, 450, 350, 400, 350, 350, 300, 180, 220, 150, 50
 function tier(i){let n=odds[i];return [13,21,27].includes(i)?{key:'legend',cn:'传说',en:'LEGENDARY',stars:4}:[10,12,19,20,25,26].includes(i)?{key:'epic',cn:'史诗',en:'EPIC',stars:3}:n<500?{key:'rare',cn:'稀有',en:'RARE',stars:2}:{key:'common',cn:'普通',en:'COMMON',stars:1}}
 function pickSpecies(random=Math.random()){let n=Math.floor(random*10000);for(let i=0;i<odds.length;i++){n-=odds[i];if(n<0)return i}return odds.length-1}
 function stars(i){return '★'.repeat(tier(i).stars)}
-const styles=[{name:'南美缸',en:'AMBER RIVER',desc:'暖琥珀灯光 · 长方缸',ratio:1.75,bg:['#173f3b','#ba713c','#df9b58'],kind:'wood'},{name:'潮流缸',en:'NEON STREAM',desc:'青紫霓虹 · 长方缸',ratio:1.75,bg:['#101f39','#23546b','#8a427b'],kind:'rock'},{name:'正方鱼缸',en:'FOREST CUBE',desc:'森林绿 · 正方缸',ratio:1.3,bg:['#0a2222','#26564a','#65886b'],kind:'plant'},{name:'长方鱼缸',en:'CLEAR WATER',desc:'清亮冷白 · 极简长缸',ratio:1.75,bg:['#102c37','#3c6971','#92b3a8'],kind:'clear'}];
+const styles=[{name:'南美缸',en:'AMBER RIVER',desc:'暖琥珀灯光 · 长方缸',ratio:1.75,bg:['#173f3b','#ba713c','#df9b58'],kind:'wood'},{name:'溪流缸',en:'NEON STREAM',desc:'青紫霓虹 · 长方溪流缸',ratio:1.75,bg:['#101f39','#23546b','#8a427b'],kind:'rock'},{name:'正方鱼缸',en:'FOREST CUBE',desc:'森林绿 · 正方缸 · 初始鱼缸',ratio:1.3,bg:['#0a2222','#26564a','#65886b'],kind:'plant'},{name:'长方鱼缸',en:'CLEAR WATER',desc:'清亮冷白 · 极简长缸',ratio:1.75,bg:['#102c37','#3c6971','#92b3a8'],kind:'clear'}];
 const groups=[
 ['wood','沉木',['天然树根','杜鹃根','鹿角木','阴沉木','红树林根','空心树干','枯枝林','扭曲藤根','龙骨木','高耸枯树'],120],
 ['rock','岩石',['溪流石','青龙石','松皮石','火山岩','白石英','黑曜岩','黄蜡石','板岩','珊瑚形岩','山峰石'],80],

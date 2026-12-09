@@ -4,6 +4,9 @@
 const D=require('./data.js');
 
 const RULES={
+  defaultStyle:2,          // everyone starts with the square tank
+  tankRewards:[1,0,3],     // weekly champion tank by settled week number: 溪流缸, 南美缸, 长方鱼缸, then repeats
+
   startCoins:2000,          // the 3 required devices (690) plus room to decorate
   rerollCost:20,            // re-roll the species before confirming adoption (same as v12)
   stepsPerCoin:100,         // 10,000 steps = 100 coins (est.)
@@ -86,4 +89,9 @@ function applyCart(decor,cart){
 }
 const cartCost=kept=>kept.reduce((a,d)=>a+(d.source==='bag'?0:(priceOf(d.id)||0)),0);
 
-module.exports={RULES,weekDays,applyCart,cartCost,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};
+// Tank style the champion of the n-th settled week (0-based) wins: the scheduled one, or the next one in
+// the rotation they don't own yet. null when they already own every reward tank.
+function scheduledTank(n){const L=RULES.tankRewards;return L[((n%L.length)+L.length)%L.length]}
+function tankRewardFor(n,owned){const L=RULES.tankRewards,have=new Set(owned||[]);
+  for(let i=0;i<L.length;i++){const s=scheduledTank(n+i);if(!have.has(s))return s}return null}
+module.exports={scheduledTank,tankRewardFor,RULES,weekDays,applyCart,cartCost,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};

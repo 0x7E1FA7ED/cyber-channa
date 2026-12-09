@@ -161,3 +161,26 @@ test('flagged step counts cannot take the champion title',()=>{
   const r=R.weeklyRewards([{openid:'x',distance:30000,flagged:true},{openid:'y',distance:20000}]);
   assert.equal(r[0].title,null);assert.equal(r[1].title,'周冠军');assert.equal(r[0].coins,1500+200); // first place + weekly target
 });
+
+test('everyone starts in the square tank and tank styles cannot be picked',async()=>{
+  const repo=memRepo();const d=await run(repo,'n',{action:'login'});
+  assert.equal(d.user.tank.style,2);assert.deepEqual(d.user.ownedStyles,[2]);
+  await assert.rejects(run(repo,'n',{action:'setStyle',style:1}),e=>e.code==='BAD_ACTION');
+  // Players saved before this change are moved to the square tank.
+  await repo.set('users','old',{openid:'old',coins:5,fish:null,tank:{style:3,decor:[]},bag:{},titles:[]});
+  assert.equal((await run(repo,'old',{action:'login'})).user.tank.style,2);
+});
+
+test('the weekly champion wins a tank: week one is the 溪流缸, then the rotation continues',async()=>{
+  const repo=memRepo();
+  for(const [id,steps] of [['a',20000],['b',15000]]){await readyPlayer(repo,id);await run(repo,id,{action:'syncSteps',weRunData:werun([[day(0),steps]])})}
+  assert.equal(D.styles[1].name,'溪流缸');
+  assert.equal((await run(repo,'a',{action:'weeklyRank'})).tankReward.name,'溪流缸');
+  const monday=Date.parse('2026-12-13T16:05:00Z');
+  await settleWeek(repo,R.prevWeekKey(monday),monday);
+  const a=(await run(repo,'a',{action:'login'},monday)).user,b=(await run(repo,'b',{action:'login'},monday)).user;
+  assert.equal(a.tank.style,1);assert.deepEqual(a.ownedStyles,[2,1]);assert.equal(b.tank.style,2);
+  const lw=await run(repo,'a',{action:'lastWeek'},monday);assert.equal(lw.mine.tank.name,'溪流缸');assert.equal(lw.tankReward.style,1);
+  assert.equal((await run(repo,'a',{action:'weeklyRank'},monday)).tankReward.style,0);
+  assert.equal(R.tankRewardFor(0,[2,1]),0);assert.equal(R.tankRewardFor(0,[2,1,0,3]),null);
+});

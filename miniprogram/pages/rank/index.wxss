@@ -5,3 +5,10 @@
 .ttl{margin-left:10rpx;font-size:20rpx;color:#1a1200;background:var(--coin);border-radius:6rpx;padding:2rpx 8rpx}
 .snapBox{width:200rpx;height:124rpx;flex:none;border-radius:8rpx;overflow:hidden;background:#070b0f;border:1rpx solid var(--line)}
 .snap{width:200rpx;height:124rpx;display:block}
+
+.prize{border-color:rgba(255,210,94,.45);box-shadow:0 0 0 1rpx rgba(255,210,94,.15),0 0 40rpx rgba(255,210,94,.08)}
+.prizeHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14rpx}
+.prizeTag{font-weight:950;color:var(--coin);letter-spacing:2rpx}
+.prizeEn{font-size:20rpx;color:var(--muted);letter-spacing:4rpx;font-family:"DIN Alternate","Roboto Mono",Menlo,monospace}
+.prizeCv{width:100%;height:380rpx;display:block;border-radius:12rpx;background:#070b0f;margin-bottom:12rpx}
+.prizeName{font-size:34rpx;font-weight:950}

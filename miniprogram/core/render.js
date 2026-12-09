@@ -88,6 +88,73 @@ function lightGrade(c,rgb,x,y,w,h){
  g.addColorStop(0,rgba(.39));g.addColorStop(.38,rgba(.25));g.addColorStop(1,rgba(.12));c.fillStyle=g;c.fillRect(x,y,w,h);
  c.restore();
 }
+// Lamp light in water: no flat colour filter. Light enters at the surface under the lamp, scatters into
+// soft shafts that sway with the surface, is absorbed with depth (red first), and leaves moving
+// caustics on the lower water and substrate.
+const causticCache=new Map();
+function causticTex(rgb){
+  const key=rgb.join(',');if(causticCache.has(key))return causticCache.get(key);
+  const S=128,im=newCanvas(S,S),g=im.getContext('2d');
+  const hi=`rgba(${rgb.map(v=>Math.round(v*.45+255*.55)).join(',')},`;
+  // Tileable cell network: ring outlines of varied size, drawn wrapped on all sides.
+  for(let i=0;i<34;i++){
+    const cx=seed(i*3+1)*S,cy=seed(i*3+2)*S,r=7+seed(i*3+3)*15,w=.8+seed(i+40)*1.6;
+    g.strokeStyle=hi+(.45+seed(i+80)*.5)+')';g.lineWidth=w*1.8;
+    for(const ox of [-S,0,S])for(const oy of [-S,0,S]){g.beginPath();g.ellipse(cx+ox,cy+oy,r,r*.78,seed(i)*3,0,Math.PI*2);g.stroke()}
+  }
+  // Downsample so the network reads as soft, wavy light rather than crisp rings once scaled back up.
+  const s=newCanvas(40,40),sg=s.getContext('2d');sg.drawImage(im,0,0,40,40);
+  causticCache.set(key,s);return s;
+}
+function waterLight(c,x,y,fw,fh,dx,dy,R,B,decor,t){
+  const rgb=tankLamp(decor);if(!rgb)return;
+  const lit=rgb.map(v=>Math.round(v*.55+255*.45)),L=a=>`rgba(${lit.join(',')},${a})`;
+  // Water absorbs warm wavelengths first: deeper water keeps less of the lamp's red.
+  const deep=[Math.round(rgb[0]*.35),Math.round(rgb[1]*.6+20),Math.round(rgb[2]*.75+35)];
+  c.save();c.beginPath();c.rect(x,y,fw,fh);c.clip();
+  // 1. depth falloff (multiply): almost neutral under the surface, cooler and dimmer near the bed.
+  c.globalCompositeOperation='multiply';
+  let g=c.createLinearGradient(0,y,0,y+fh);
+  g.addColorStop(0,`rgb(${rgb.map(v=>Math.round(255*.9+v*.1)).join(',')})`);
+  g.addColorStop(.55,`rgb(${rgb.map((v,k)=>Math.round(255*.72+deep[k]*.28)).join(',')})`);
+  g.addColorStop(1,`rgb(${deep.map(v=>Math.round(255*.52+v*.48)).join(',')})`);
+  c.fillStyle=g;c.fillRect(x,y,fw,fh);
+  c.globalCompositeOperation='screen';
+  // 2. bright scattering zone right under the lamp, fading out radially.
+  const cx=x+fw*.5,sx=fw*.62,sy=fh*.42;
+  c.save();c.translate(cx,y);c.scale(1,sy/sx);
+  g=c.createRadialGradient(0,0,0,0,0,sx);g.addColorStop(0,L(.34));g.addColorStop(.45,L(.12));g.addColorStop(1,L(0));
+  c.fillStyle=g;c.fillRect(-sx,-sx,sx*2,sx*2);c.restore();
+  // 3. light shafts: widen with depth, sway with the surface, flicker gently, fade to nothing.
+  const N=7;
+  for(let i=0;i<N;i++){
+    const u=(i+.5)/N,k=.55+.45*Math.sin(t*.9+i*1.9)*Math.sin(t*.37+i);
+    const x0=x+fw*(.08+.84*u)+Math.sin(t*.45+i*2.1)*fw*.012,w0=fw*(.025+.03*seed(i+7));
+    const slant=(u-.5)*fw*.22+Math.sin(t*.3+i)*fw*.03,len=fh*(.7+.25*seed(i+11)),w1=w0*3.2;
+    g=c.createLinearGradient(0,y,0,y+len);g.addColorStop(0,L(.16*k));g.addColorStop(.5,L(.07*k));g.addColorStop(1,L(0));
+    c.fillStyle=g;c.beginPath();c.moveTo(x0-w0/2,y);c.lineTo(x0+w0/2,y);c.lineTo(x0+slant+w1/2,y+len);c.lineTo(x0+slant-w1/2,y+len);c.closePath();c.fill();
+  }
+  // 4. caustics: two drifting layers on the lower water, stronger toward the bed.
+  const tex=causticTex(rgb),sc=Math.max(.6,fw/420);
+  const bands=[[.6,.06],[.74,.08],[.86,.11]];
+  for(const [top,a] of bands){
+    c.save();c.beginPath();c.rect(x,y+fh*top,fw,fh*(1-top));c.clip();c.globalAlpha=a;
+    for(const [spd,s2,ph] of [[6,1,0],[-4,1.35,40]]){
+      const S=128*sc*s2,ox=((t*spd*sc+ph)%S+S)%S,oy=((t*spd*.6*sc)%S+S)%S;
+      for(let xx=x-S+ox;xx<x+fw;xx+=S)for(let yy=y+fh*.5-S+oy;yy<y+fh;yy+=S)c.drawImage(tex,xx,yy,S,S);
+    }
+    c.restore();
+  }
+  c.restore();
+  // 5. light reaching the side glass and the surface plane.
+  c.save();c.globalCompositeOperation='screen';
+  c.beginPath();c.moveTo(R,y);c.lineTo(R+dx,y+dy);c.lineTo(R+dx,B+dy);c.lineTo(R,B);c.closePath();
+  g=c.createLinearGradient(0,y,0,B);g.addColorStop(0,L(.16));g.addColorStop(1,L(0));c.fillStyle=g;c.fill();
+  c.beginPath();c.moveTo(x,y);c.lineTo(R,y);c.lineTo(R+dx,y+dy);c.lineTo(x+dx,y+dy);c.closePath();
+  g=c.createLinearGradient(0,y+dy,0,y);g.addColorStop(0,L(.06));g.addColorStop(1,L(.26));c.fillStyle=g;c.fill();
+  c.restore();
+}
+
 function aquariumLighting(c,x,y,fw,fh,dx,dy,decor){let rgb=tankLamp(decor);if(!rgb)return;c.save();c.beginPath();[[x,y],[x+dx,y+dy],[x+fw+dx,y+dy],[x+fw+dx,y+fh+dy],[x+fw,y+fh],[x,y+fh]].forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.clip();lightGrade(c,rgb,x,y+dy,fw+dx,fh-dy);c.restore()}
 function scene(c,w,h,style,t=0,fishes=[],decor=[],labels=false,tank=null){
  c.clearRect(0,0,w,h);let x=w*.045,y=h*.22,fw=w*.79,fh=h*.65,dx=w*.125,dy=-h*.155;let R=x+fw,B=y+fh;
@@ -108,7 +175,7 @@ function scene(c,w,h,style,t=0,fishes=[],decor=[],labels=false,tank=null){
  // Top water surface is an actual visible plane with ripples and front/rear glass lip.
  let top=c.createLinearGradient(0,y+dy,0,y);top.addColorStop(0,'#173d4c');top.addColorStop(1,'#77bbbd');polygon(c,[[x,y],[R,y],[R+dx,y+dy],[x+dx,y+dy]],top,edge,1.5);
  c.save();c.beginPath();[[x,y],[R,y],[R+dx,y+dy],[x+dx,y+dy]].forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.clip();for(let k=0;k<8;k++){c.strokeStyle=k%2?'#d8ffff60':'#153d5560';c.lineWidth=Math.max(1,w/450);c.beginPath();for(let j=0;j<=24;j++){let a=j/24,b=(k+1)/9;let xx=x+fw*a+dx*b,yy=y+dy*b+Math.sin(a*13+t*.8+k)*h*.004;j?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}c.restore();
- aquariumLighting(c,x,y,fw,fh,dx,dy,decor);
+ waterLight(c,x,y,fw,fh,dx,dy,R,B,decor,t);
  if(tank){c.save();c.translate(x,y);c.beginPath();c.rect(0,0,fw,fh);c.clip();drawPlacement(c,fw,fh,tank,tank.editing??-1);c.restore()}
  // Glass front: transparent reflection bands, side panel tint and bright seam.
  polygon(c,[[x+fw*.03,y+3],[x+fw*.095,y+3],[x+fw*.04,B-fh*.16],[x+fw*.018,B-fh*.08]],'#d6ffff0d');polygon(c,[[R,y],[R+dx,y+dy],[R+dx,B+dy],[R,B]],'#0c263955');
@@ -158,5 +225,5 @@ module.exports={
   setPlatform(p){makeCanvas=p.makeCanvas},
   setFishImages(fish,turn){fishArt=fish||[];turnArt=turn||[]},
   scene,flatScene,portrait,pixelItem,drawPlacement,swimPose,
-  clearCaches(){envCache.clear();frontCache.clear();pxCache.clear();nativeArt.clear()},
+  clearCaches(){causticCache.clear();envCache.clear();frontCache.clear();pxCache.clear();nativeArt.clear()},
 };

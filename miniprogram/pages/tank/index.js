@@ -11,7 +11,7 @@ const canDrag=id=>D.groundDecor(id)&&!D.mounted(id);
 Page({
   data:{loading:true,error:'',user:null,summary:null,fishTitle:'',tierKey:'',tierCn:'',
     decorList:[],editing:-1,editSize:1,editDepth:.88,editDraggable:false,dirty:false,syncing:false,
-    styles:D.styles.map((s,i)=>({i,name:s.name})),canvasH:230,weekKm:'0 m'},
+    tankName:'',canvasH:230,weekKm:'0 m'},
 
   onLoad(){const w=(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()).windowWidth;this.setData({canvasH:Math.round(w*.62)})},
 
@@ -33,7 +33,7 @@ Page({
     summary=summary||app.globalData.summary;
     this.tank={...user.tank,decor:user.tank.decor.map(d=>({...d})),editing:this.data.editing};
     const t=tierOf(user.fish.s),sp=D.species[user.fish.s];
-    this.setData({user,summary,fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,stars:D.stars(user.fish.s),odds:D.oddsPct(user.fish.s),
+    this.setData({user,summary,tankName:(D.styles[user.tank.style]||D.styles[2]).name,fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,stars:D.stars(user.fish.s),odds:D.oddsPct(user.fish.s),
       weekKm:R.fmtDistance(summary.weekDistance),
       decorList:this.tank.decor.map((d,i)=>({i,id:d.id,name:itemName(d.id),fixed:!canDrag(d.id)})),dirty:false});
   },
@@ -91,10 +91,6 @@ Page({
   async removeDecor(){
     const i=this.data.editing;if(i<0)return;
     try{const d=await api.call('remove',{index:i});this.tank.editing=-1;this.setData({editing:-1});this.apply(d.user,d.summary)}catch(e){api.toastError(e)}
-  },
-  async setStyle(e){
-    const style=Number(e.currentTarget.dataset.i);if(style===this.tank.style)return;
-    try{const d=await api.call('setStyle',{style});this.apply(d.user)}catch(err){api.toastError(err)}
   },
   async rename(){
     const m=await wx.showModal({title:'给雷龙取名',editable:true,placeholderText:'最多 18 个字'});

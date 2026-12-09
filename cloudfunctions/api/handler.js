@@ -8,12 +8,13 @@ const fail=(code,msg)=>{throw new GameError(code,msg)};
 const cleanText=(s,max=18)=>String(s??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,max);
 
 function newUser(openid,now){
-  return {openid,nickname:'',avatar:'',coins:R.RULES.startCoins,fish:null,tank:{style:3,decor:[]},bag:{},titles:[],createdAt:now,updatedAt:now};
+  return {openid,nickname:'',avatar:'',coins:R.RULES.startCoins,fish:null,tank:{style:R.RULES.defaultStyle,decor:[]},ownedStyles:[R.RULES.defaultStyle],bag:{},titles:[],createdAt:now,updatedAt:now};
 }
 // A fish is pending until the player confirms adoption; until then it can be re-rolled.
 const confirmed=f=>!!(f&&f.confirmed);
 function publicFish(f){return f?{s:f.s,id:f.id,name:f.name||'',adoptedAt:f.adoptedAt,confirmed:confirmed(f)}:null}
-function publicUser(u){return {nickname:u.nickname,avatar:u.avatar,coins:u.coins,fish:publicFish(u.fish),tank:u.tank,bag:u.bag,titles:u.titles||[]}}
+const tankInfo=s=>s==null||!D.styles[s]?null:{style:s,name:D.styles[s].name,en:D.styles[s].en,desc:D.styles[s].desc};
+function publicUser(u){return {nickname:u.nickname,avatar:u.avatar,coins:u.coins,fish:publicFish(u.fish),tank:u.tank,ownedStyles:u.ownedStyles,bag:u.bag,titles:u.titles||[]}}
 function addBag(u,id,n=1){u.bag[id]=(u.bag[id]||0)+n;if(u.bag[id]<=0)delete u.bag[id]}
 
 // Put an item into the tank, swapping out whatever holds the same one-per-tank slot.
@@ -27,7 +28,9 @@ function installInto(u,id){
 async function loadUser(repo,openid,now){
   let u=await repo.get('users',openid);
   if(!u){u=newUser(openid,now);await repo.set('users',openid,u)}
-  u.bag=u.bag||{};u.tank=u.tank||{style:3,decor:[]};u.titles=u.titles||[];
+  u.bag=u.bag||{};u.tank=u.tank||{style:R.RULES.defaultStyle,decor:[]};u.titles=u.titles||[];
+  // Tank styles used to be freely selectable; players from before that get the square starter tank.
+  if(!Array.isArray(u.ownedStyles)){u.ownedStyles=[R.RULES.defaultStyle];u.tank.style=R.RULES.defaultStyle}
   return u;
 }
 async function saveUser(repo,u,now){u.updatedAt=now;await repo.set('users',u.openid,u)}
@@ -93,7 +96,6 @@ const actions={
 
   async rename(repo,u,ev,now){if(!u.fish)fail('NO_FISH','还没有领养雷龙');u.fish.name=cleanText(ev.name);await saveUser(repo,u,now);return {user:publicUser(u)}},
 
-  async setStyle(repo,u,ev,now){const s=Number(ev.style);if(!Number.isInteger(s)||!D.styles[s])fail('BAD_STYLE','没有这个鱼缸样式');u.tank.style=s;await saveUser(repo,u,now);return {user:publicUser(u)}},
 
   // Buying installs the item straight into the tank.
   async buy(repo,u,ev,now){
@@ -205,13 +207,14 @@ const actions={
     const mine=await repo.get('weeks',u.openid+'_'+week);
     const myRank=mine&&mine.distance>0?(await repo.count('weeks',{week,distance:{$gt:mine.distance}}))+1:null;
     return {week,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,fishName:r.fishName,fishId:r.fishId,distance:r.distance,tank:r.tank,fishS:r.fishS,me:r.openid===u.openid})),
-      me:{distance:mine?mine.distance:0,rank:myRank}};
+      me:{distance:mine?mine.distance:0,rank:myRank},tankReward:tankInfo(R.scheduledTank(await repo.count('settlements',{})))};
   },
 
   async lastWeek(repo,u,ev,now){
     const week=R.prevWeekKey(now);
     const s=await repo.get('settlements',week),mine=await repo.get('rewards',u.openid+'_'+week);
-    return {week,settled:!!s,podium:s?(await withTanks(repo,s.podium)).map(({openid,...p})=>p):[],mine:mine?{rank:mine.rank,coins:mine.coins,title:mine.title,distance:mine.distance}:null};
+    return {week,settled:!!s,podium:s?(await withTanks(repo,s.podium)).map(({openid,...p})=>p):[],mine:mine?{rank:mine.rank,coins:mine.coins,title:mine.title,distance:mine.distance,tank:tankInfo(mine.tankReward)}:null,
+      tankReward:s?tankInfo(s.tankReward):null};
   },
 };
 
@@ -224,15 +227,20 @@ async function settleWeek(repo,week,now){
   for(const e of entries){const u=await repo.get('users',e.openid);if(u)users.set(e.openid,u)}
   const withTitles=entries.map(e=>({...e,titlesThisMonth:((users.get(e.openid)||{}).titles||[]).filter(t=>String(t.week).slice(0,6)===month).length}));
   const results=R.weeklyRewards(withTitles);
+  // The week's champion also wins a tank style, which is equipped straight away.
+  const nth=await repo.count('settlements',{});let tankReward=null;
   for(const r of results){
     const u=users.get(r.openid);if(!u)continue;
     u.coins+=r.coins;if(r.title)u.titles=[...(u.titles||[]),{week,title:r.title,s:u.fish&&u.fish.s,fishId:u.fish&&u.fish.id}];
+    let won=null;
+    if(r.title){u.ownedStyles=Array.isArray(u.ownedStyles)?u.ownedStyles:[R.RULES.defaultStyle];won=R.tankRewardFor(nth,u.ownedStyles);
+      if(won!=null){u.ownedStyles=[...u.ownedStyles,won];u.tank=u.tank||{decor:[]};u.tank.style=won;tankReward=won}}
     await saveUser(repo,u,now);
-    await repo.set('rewards',r.openid+'_'+week,{openid:r.openid,week,rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,createdAt:now});
+    await repo.set('rewards',r.openid+'_'+week,{openid:r.openid,week,rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,tankReward:won,createdAt:now});
   }
   const byId=new Map(entries.map(e=>[e.openid,e]));
   const podium=results.slice(0,10).map(r=>{const e=byId.get(r.openid);return {openid:r.openid,rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,nickname:e.nickname,s:e.s,fishName:e.fishName,fishId:e.fishId}});
-  await repo.set('settlements',week,{week,players:results.length,podium,settledAt:now});
+  await repo.set('settlements',week,{week,players:results.length,podium,tankReward,settledAt:now});
   return {week,players:results.length};
 }
 

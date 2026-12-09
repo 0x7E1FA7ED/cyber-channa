@@ -2,7 +2,7 @@ const api=require('../../core/api.js');
 const D=require('../../core/data.js');
 const R=require('../../core/rules.js');
 const assets=require('../../core/assets.js');
-const {initCanvasAll,render}=require('../../core/view.js');
+const {initCanvas,initCanvasAll,render}=require('../../core/view.js');
 
 // Tank snapshots are rendered once per distinct tank (style + decor + fish) and saved as PNG files.
 // A row whose tank hasn't changed reuses the saved file instead of re-rendering.
@@ -19,11 +19,14 @@ const name=s=>D.species[s]?D.species[s][0]:'';
 const label=r=>r.fishName?r.fishName+' · '+name(r.s):name(r.s);
 const tk=s=>D.species[s]?D.tier(s).key:'common';
 
+const PRIZE_DECOR=[{id:'gear-8',x:.86,y:.61,size:.8},{id:'gear-10',x:.72,y:.61,size:.8},{id:'gear-3',x:.94,y:.61,size:.8},{id:'led-3',x:.5,y:.88,size:1},{id:'sand-0',x:.5,y:.88,size:1},
+  {id:'wood-4',x:.26,y:.82,size:1.5},{id:'rock-4',x:.7,y:.86,size:1.2},{id:'plant-4',x:.4,y:.9,size:.9},{id:'plant-2',x:.58,y:.9,size:.8}];
+
 Page({
-  data:{tab:'day',list:[],me:null,last:null,loading:false},
+  data:{tab:'day',list:[],me:null,last:null,prize:null,loading:false},
   onShow(){this.load()},
   onPullDownRefresh(){this.load().then(()=>wx.stopPullDownRefresh())},
-  pick(e){this.setData({tab:e.currentTarget.dataset.tab,list:[],me:null},()=>this.load())},
+  pick(e){this.setData({tab:e.currentTarget.dataset.tab,list:[],me:null,prize:null},()=>this.load())},
   async load(){
     this.setData({loading:true});
     try{
@@ -32,14 +35,23 @@ Page({
         this.setData({list:withSnaps(d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:r.steps+' 步'}))),me:{rank:d.me.rank,value:d.me.steps+' 步'}});
       }else if(this.data.tab==='week'){
         const d=await api.call('weeklyRank');
-        this.setData({list:withSnaps(d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:R.fmtDistance(r.distance)}))),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)}});
+        this.setData({list:withSnaps(d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:R.fmtDistance(r.distance)}))),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)},prize:d.tankReward||null});
       }else{
         const d=await api.call('lastWeek');
-        this.setData({last:d,list:withSnaps(d.podium.map(r=>({...r,tierKey:tk(r.s),fish:label(r),value:R.fmtDistance(r.distance)})))});
+        this.setData({last:d,prize:d.tankReward||null,list:withSnaps(d.podium.map(r=>({...r,tierKey:tk(r.s),fish:label(r),value:R.fmtDistance(r.distance)})))});
       }
-      wx.nextTick(()=>this.drawSnapshots());
+      wx.nextTick(()=>{this.drawSnapshots();this.drawPrize()});
     }catch(e){api.toastError(e)}
     finally{this.setData({loading:false})}
+  },
+
+  // The reward tank, lit and dressed with a sample layout so its look comes across.
+  async drawPrize(){
+    const p=this.data.prize;if(!p)return;
+    try{
+      const v=await initCanvas(this,'#prize');v.ctx.setTransform(v.k,0,0,v.k,0,0);render.setFishImages([],[]);
+      render.scene(v.ctx,v.w,v.h,p.style,2.4,[],PRIZE_DECOR);
+    }catch(e){console.warn('[prize]',e)}
   },
 
   // Static snapshot of each player's tank: draw the tank first, then again once the fish art arrives.
