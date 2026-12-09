@@ -30,7 +30,7 @@ async function loadUser(repo,openid,now){
   if(!u){u=newUser(openid,now);await repo.set('users',openid,u)}
   u.bag=u.bag||{};u.tank=u.tank||{style:R.RULES.defaultStyle,decor:[]};u.titles=u.titles||[];
   // Tank styles used to be freely selectable; players from before that get the square starter tank.
-  if(!Array.isArray(u.ownedStyles)){u.ownedStyles=[R.RULES.defaultStyle];u.tank.style=R.RULES.defaultStyle}
+  if(!Array.isArray(u.ownedStyles)){u.ownedStyles=[R.RULES.defaultStyle];u.tank.style=R.RULES.defaultStyle;await saveUser(repo,u,now)}
   return u;
 }
 async function saveUser(repo,u,now){u.updatedAt=now;await repo.set('users',u.openid,u)}
@@ -54,7 +54,7 @@ async function withTanks(repo,rows){
   return rows.map(r=>{const u=byId.get(r.openid);if(!u)return {...r,tank:null,fishS:null};
     const f=u.fish&&u.fish.confirmed?u.fish:null;
     return {...r,nickname:u.nickname||r.nickname,avatar:u.avatar||r.avatar,s:f?f.s:r.s,fishName:f?(f.name||''):r.fishName,fishId:f?f.id:r.fishId,
-      tank:{style:u.tank.style,decor:u.tank.decor},fishS:f?f.s:null}});
+      tank:{style:Array.isArray(u.ownedStyles)?u.tank.style:R.RULES.defaultStyle,decor:u.tank.decor},fishS:f?f.s:null}});
 }
 
 const actions={

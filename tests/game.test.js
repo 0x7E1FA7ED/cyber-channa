@@ -169,6 +169,7 @@ test('everyone starts in the square tank and tank styles cannot be picked',async
   // Players saved before this change are moved to the square tank.
   await repo.set('users','old',{openid:'old',coins:5,fish:null,tank:{style:3,decor:[]},bag:{},titles:[]});
   assert.equal((await run(repo,'old',{action:'login'})).user.tank.style,2);
+  assert.equal((await repo.get('users','old')).tank.style,2); // saved, so leaderboards see it too
 });
 
 test('the weekly champion wins a tank: week one is the 溪流缸 (rectangular), then the rotation continues',async()=>{
