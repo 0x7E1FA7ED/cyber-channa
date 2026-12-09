@@ -19,7 +19,7 @@ const RULES={
       // Beijing time, UTC+8
   weeklyTargetKm:3,         // = 50,000 counted steps per week
   dailyGoal:10000,          // shown on the records chart: 10,000 steps = 1 km of swimming
-  rewards:{first:1000,second:800,third:500,target:200}, // first also wins the weekly tank; target bonus only for ranks 4+
+  rewards:{first:0,second:800,third:500,target:200}, // first wins only the weekly limited tank (no coins); target bonus only for ranks 4+
 };
 
 const pad=n=>String(n).padStart(2,'0');

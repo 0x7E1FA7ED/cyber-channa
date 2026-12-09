@@ -169,15 +169,15 @@ test('Sunday settlement pays rewards once and crowns the winner',async()=>{
   const before={a:await coins('a'),b:await coins('b'),c:await coins('c'),d:await coins('d')};
   const monday=Date.parse('2026-12-13T16:05:00Z');
   const s=await settleWeek(repo,R.prevWeekKey(monday),monday);assert.equal(s.players,4);
-  assert.equal(await coins('a')-before.a,1000);assert.equal(await coins('b')-before.b,800);assert.equal(await coins('c')-before.c,500);assert.equal(await coins('d')-before.d,0);
+  assert.equal(await coins('a')-before.a,0);assert.equal(await coins('b')-before.b,800);assert.equal(await coins('c')-before.c,500);assert.equal(await coins('d')-before.d,0);
   assert.deepEqual((await settleWeek(repo,R.prevWeekKey(monday),monday)).skipped,true);
-  assert.equal(await coins('a')-before.a,1000);
+  assert.equal(await coins('a')-before.a,0);
   const lw=await run(repo,'a',{action:'lastWeek'},monday);assert.equal(lw.mine.title,'周冠军');assert.equal(lw.podium[0].nickname,'玩家a');
 });
 
 test('flagged step counts cannot take the champion title',()=>{
   const r=R.weeklyRewards([{openid:'x',distance:30000,flagged:true},{openid:'y',distance:20000}]);
-  assert.equal(r[0].title,null);assert.equal(r[1].title,'周冠军');assert.equal(r[0].coins,1000); // first place; no target bonus on the podium
+  assert.equal(r[0].title,null);assert.equal(r[1].title,'周冠军');assert.equal(r[0].coins,0); // first place; no target bonus on the podium
 });
 
 test('everyone starts in the square tank and tank styles cannot be picked',async()=>{
@@ -221,7 +221,7 @@ test('records start at the week the player began: no paging back before it',asyn
 
 test('ranks 4+ get 200 coins only if they swam the 3 km weekly target',()=>{
   const r=R.weeklyRewards([{openid:'a',distance:9000},{openid:'b',distance:8000},{openid:'c',distance:7000},{openid:'d',distance:3000},{openid:'e',distance:2999}]);
-  assert.deepEqual(r.map(x=>x.coins),[1000,800,500,200,0]);
+  assert.deepEqual(r.map(x=>x.coins),[0,800,500,200,0]);
 });
 
 test('the PK closes Sunday 20:00: later steps earn coins but no distance, and that week settles then',async()=>{
