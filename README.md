@@ -21,7 +21,7 @@ miniprogram/            小程序前端
   pages/rank            今日步数榜 / 本周 PK / 上周结果
 cloudfunctions/api      唯一的云函数：所有游戏逻辑 + 每周一 00:05 的定时结算
 shared/                 数据和规则的唯一来源（物种、概率、装饰、数值）
-assets/fish/            28 种鱼的动画图集和转身图集（webp，共约 11 MB），上传到云存储
+cloudfunctions/assets   随函数打包 28 种鱼的动画图集和转身图集（webp，约 11 MB），首次请求时自动上传到云存储
 assets/bgm.mp3          v12 的背景音乐（第一版还没用上）
 tests/                  后端规则测试：node --test tests/
 ```
@@ -31,7 +31,7 @@ tests/                  后端规则测试：node --test tests/
 | 项目 | 数值 |
 | --- | --- |
 | 初始金币 | 1,000（三件必要设备共 690） |
-| 领养 | 免费一次，服务器按 28 种概率随机，每人只能养一条 |
+| 领养 | 第一次免费，确认前可花 20 金币重抽；服务器按 28 种概率随机，每人只能养一条 |
 | 必要设备 | 水泵、滤材、加热棒。没装齐时步数照样给金币，但雷龙不游动，不计入 PK |
 | 步数换金币 | 每 100 步 1 金币，每天最多计 20,000 步 |
 | 游动距离 | 计入的步数 × 0.7 m |
@@ -44,14 +44,14 @@ tests/                  后端规则测试：node --test tests/
 2. 开通云开发。`miniprogram/config.js` 的 `env` 保持默认时，会用开发者工具里选中的云环境；要固定环境就填上环境 ID。
 3. 数据库集合（`users`、`steps`、`weeks`、`settlements`、`rewards`）会在云函数第一次写入时自动创建。也可以在控制台手动建，权限设成「仅管理端可读写」，前端只通过云函数访问。
 4. 建索引：`steps` 上建 `day` 升序 + `counted` 降序；`weeks` 上建 `week` 升序 + `distance` 降序。
-5. 把 `assets/fish/` 里的 56 个文件上传到云存储的 `channa/fish/` 目录，并把这个目录的 `cloud://` 路径填进 `config.js` 的 `assetBase`。
+5. 右键 `cloudfunctions/assets` →「上传并部署：云端安装依赖」。鱼的图片会在第一次显示时由它自动传到云存储 `channa/fish/`，不用手动上传。
 6. 右键 `cloudfunctions/api` →「上传并部署：云端安装依赖」，再右键「上传触发器」，开启每周一 00:05 的结算。
 7. 改了 `shared/` 里的数据或规则后，运行 `node scripts/sync-shared.js` 同步到前端和云函数。
 
 ## 还没验证的地方
 
 - 前端代码还没在微信开发者工具和真机上跑过。后端规则有测试，渲染模块在 Node 里出过图。
-- iOS 上 canvas 是否能直接加载 webp。如果不行，需要把 `assets/fish` 转成 png。
+- iOS 上 canvas 是否能直接加载 webp。如果不行，需要把 `cloudfunctions/assets/fish` 转成 png。
 - 云开发定时触发器的时区按北京时间写的，部署后要确认结算确实在周一 00:05 跑。
 - 周日深夜走的步数，如果用户周一才打开小程序同步，就赶不上上周的结算。
 - 金币扣减没有用数据库事务，同一个用户同时连点两次购买，理论上可能出现竞争。

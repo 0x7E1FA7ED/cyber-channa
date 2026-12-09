@@ -12,6 +12,7 @@ const day=n=>R.dayStart(T)+n*86400000+3600000; // n days from today, 01:00 Beiji
 async function readyPlayer(repo,id,{gear=true}={}){
   await run(repo,id,{action:'setProfile',nickname:'玩家'+id});
   await run(repo,id,{action:'adopt'},T-2*86400000,()=>0.5);
+  await run(repo,id,{action:'confirmAdopt'},T-2*86400000);
   if(gear)for(const [,,gid] of D.requirements)await run(repo,id,{action:'buy',id:gid});
 }
 
@@ -37,8 +38,20 @@ test('only one fish can be adopted, and only after setting a nickname',async()=>
   await assert.rejects(run(repo,'a',{action:'adopt'}),{code:'NO_NAME'});
   await run(repo,'a',{action:'setProfile',nickname:'阿龙'});
   const r=await run(repo,'a',{action:'adopt'},T,()=>0);
-  assert.equal(r.user.fish.s,0);
+  assert.equal(r.user.fish.s,0);assert.equal(r.user.fish.confirmed,false);
+  assert.equal((await run(repo,'a',{action:'adopt'},T,()=>0.99)).user.fish.s,0); // adopting again returns the pending roll
+  await run(repo,'a',{action:'confirmAdopt'});
   await assert.rejects(run(repo,'a',{action:'adopt'}),{code:'HAS_FISH'});
+});
+
+test('re-rolls cost coins and stop once adoption is confirmed',async()=>{
+  const repo=memRepo();await run(repo,'a',{action:'setProfile',nickname:'阿龙'});
+  await run(repo,'a',{action:'adopt'},T,()=>0);
+  await assert.rejects(run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),5000]])}),{code:'NO_FISH'});
+  const r=await run(repo,'a',{action:'reroll'},T,()=>0.9999);
+  assert.equal(r.user.fish.s,27);assert.equal(r.user.coins,R.RULES.startCoins-R.RULES.rerollCost);
+  await run(repo,'a',{action:'confirmAdopt'});
+  await assert.rejects(run(repo,'a',{action:'reroll'}),{code:'HAS_FISH'});
 });
 
 test('buying installs; one-per-slot items swap the old one to the bag',async()=>{

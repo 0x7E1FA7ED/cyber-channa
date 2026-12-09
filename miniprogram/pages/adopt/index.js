@@ -4,11 +4,13 @@ const assets=require('../../core/assets.js');
 const D=require('../../core/data.js');
 
 Page({
-  data:{step:'name',nickname:'',busy:false,fish:null,speciesName:'',tierKey:'',tierCn:'',stars:''},
+  data:{step:'name',nickname:'',busy:false,fish:null,speciesName:'',tierKey:'',tierCn:'',stars:'',coins:0,cost:20,artError:''},
 
   onShow(){
-    const u=getApp().globalData.user;
-    if(u&&u.nickname)this.setData({nickname:u.nickname,step:u.fish?'done':'adopt'});
+    const g=getApp().globalData,u=g.user;
+    if(g.rules)this.setData({cost:g.rules.rerollCost});
+    if(u)this.setData({coins:u.coins});
+    if(u&&u.nickname)this.setData({nickname:u.nickname,step:'adopt'});
     if(u&&u.fish)this.reveal(u.fish);
   },
   onUnload(){if(this.running)this.running.stop()},
@@ -23,20 +25,35 @@ Page({
 
   async adopt(){
     this.setData({busy:true});
-    try{const d=await api.call('adopt');getApp().globalData.user=d.user;await this.reveal(d.user.fish)}
+    try{const d=await api.call('adopt');this.keep(d.user);await this.reveal(d.user.fish)}
+    catch(e){api.toastError(e)}finally{this.setData({busy:false})}
+  },
+  keep(user){getApp().globalData.user=user;this.setData({coins:user.coins})},
+
+  async reroll(){
+    const m=await wx.showModal({title:'重抽雷龙',content:`花费 ${this.data.cost} 金币重新抽一条，当前这条会放生。`});
+    if(!m.confirm)return;
+    this.setData({busy:true});
+    try{const d=await api.call('reroll');this.keep(d.user);await this.reveal(d.user.fish)}
+    catch(e){api.toastError(e)}finally{this.setData({busy:false})}
+  },
+  async confirm(){
+    this.setData({busy:true});
+    try{const d=await api.call('confirmAdopt');this.keep(d.user);this.enter()}
     catch(e){api.toastError(e)}finally{this.setData({busy:false})}
   },
 
   async reveal(fish){
     const t=D.tier(fish.s);
-    this.setData({step:'done',fish,speciesName:D.species[fish.s][0],latin:D.species[fish.s][1],tierKey:t.key,tierCn:t.cn,stars:D.stars(fish.s)});
+    this.setData({step:fish.confirmed?'done':'pending',artError:'',fish,speciesName:D.species[fish.s][0],latin:D.species[fish.s][1],tierKey:t.key,tierCn:t.cn,stars:D.stars(fish.s)});
     await new Promise(r=>wx.nextTick(r));
     try{
-      const view=await initCanvas(this,'#portrait');
-      Object.assign(view,await assets.fishImages(view.canvas,fish.s));
+      if(!this.view)this.view=await initCanvas(this,'#portrait');
+      const view=this.view;
+      if(view.s!==fish.s){view.fish=[];view.turn=[];Object.assign(view,await assets.fishImages(view.canvas,fish.s),{s:fish.s})}
       if(this.running)this.running.stop();
       this.running=loop(view,(c,w,h,t)=>render.portrait(c,w,h,fish.s,t));
-    }catch(e){console.warn(e)}
+    }catch(e){console.error('[fish art]',e);this.setData({artError:'鱼的图片加载失败：'+((e&&(e.errMsg||e.message))||e)})}
   },
 
   enter(){wx.switchTab({url:'/pages/tank/index'})},

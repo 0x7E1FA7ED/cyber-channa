@@ -18,7 +18,7 @@ Page({
     try{
       const d=await api.refresh();
       this.setData({error:''});
-      if(!d.user.nickname||!d.user.fish){wx.navigateTo({url:'/pages/adopt/index'});return}
+      if(!d.user.nickname||!d.user.fish||!d.user.fish.confirmed){wx.navigateTo({url:'/pages/adopt/index'});return}
       this.apply(d.user,d.summary);
       await this.startView();
     }catch(e){console.error(e);this.setData({error:e.message||String(e)})}

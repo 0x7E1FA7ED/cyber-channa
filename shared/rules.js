@@ -5,6 +5,7 @@ const D=require('./data.js');
 
 const RULES={
   startCoins:1000,          // enough for the 3 required devices (690) plus a few decor items
+  rerollCost:20,            // re-roll the species before confirming adoption (same as v12)
   stepsPerCoin:100,         // 10,000 steps = 100 coins (est.)
   dailyStepCap:20000,       // steps above this don't count for coins, distance or ranking (est.)
   reviewStepThreshold:40000,// raw daily steps above this are flagged and can't win the weekly title

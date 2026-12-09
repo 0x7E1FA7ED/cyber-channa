@@ -10,7 +10,9 @@ const cleanText=(s,max=18)=>String(s??'').replace(/[\u0000-\u001f<>]/g,'').trim(
 function newUser(openid,now){
   return {openid,nickname:'',avatar:'',coins:R.RULES.startCoins,fish:null,tank:{style:3,decor:[]},bag:{},titles:[],createdAt:now,updatedAt:now};
 }
-function publicFish(f){return f?{s:f.s,id:f.id,name:f.name||'',adoptedAt:f.adoptedAt}:null}
+// A fish is pending until the player confirms adoption; until then it can be re-rolled.
+const confirmed=f=>!!(f&&f.confirmed);
+function publicFish(f){return f?{s:f.s,id:f.id,name:f.name||'',adoptedAt:f.adoptedAt,confirmed:confirmed(f)}:null}
 function publicUser(u){return {nickname:u.nickname,avatar:u.avatar,coins:u.coins,fish:publicFish(u.fish),tank:u.tank,bag:u.bag,titles:u.titles||[]}}
 function addBag(u,id,n=1){u.bag[id]=(u.bag[id]||0)+n;if(u.bag[id]<=0)delete u.bag[id]}
 
@@ -49,14 +51,32 @@ const actions={
     await saveUser(repo,u,now);return {user:publicUser(u)};
   },
 
-  // V1: one free adoption, one fish per player. Species is rolled on the server.
+  // V1: one fish per player. The first roll is free, re-rolls cost coins, and confirming locks it in.
+  // Species is always rolled on the server.
   async adopt(repo,u,ev,now,rand=Math.random){
-    if(u.fish)fail('HAS_FISH','第一版每位玩家只能领养一条雷龙');
+    if(confirmed(u.fish))fail('HAS_FISH','第一版每位玩家只能领养一条雷龙');
+    if(u.fish)return {user:publicUser(u),tier:D.tier(u.fish.s)};
     if(!u.nickname)fail('NO_NAME','请先填写昵称');
     const s=D.pickSpecies(rand());
-    u.fish={s,id:Math.floor(100000+rand()*900000),name:'',adoptedAt:now};
+    u.fish={s,id:Math.floor(100000+rand()*900000),name:'',adoptedAt:now,confirmed:false};
     await saveUser(repo,u,now);
     return {user:publicUser(u),tier:D.tier(s)};
+  },
+
+  async reroll(repo,u,ev,now,rand=Math.random){
+    if(!u.fish)fail('NO_FISH','请先领养');
+    if(confirmed(u.fish))fail('HAS_FISH','已经确认领养，不能再重抽');
+    const cost=R.RULES.rerollCost;if(u.coins<cost)fail('NO_COINS','金币不足，无法重抽');
+    u.coins-=cost;const s=D.pickSpecies(rand());
+    u.fish={s,id:Math.floor(100000+rand()*900000),name:'',adoptedAt:now,confirmed:false};
+    await saveUser(repo,u,now);
+    return {user:publicUser(u),tier:D.tier(s)};
+  },
+
+  async confirmAdopt(repo,u,ev,now){
+    if(!u.fish)fail('NO_FISH','请先领养');
+    if(!confirmed(u.fish)){u.fish.confirmed=true;u.fish.adoptedAt=now;await saveUser(repo,u,now)}
+    return {user:publicUser(u)};
   },
 
   async rename(repo,u,ev,now){if(!u.fish)fail('NO_FISH','还没有领养雷龙');u.fish.name=cleanText(ev.name);await saveUser(repo,u,now);return {user:publicUser(u)}},
@@ -93,7 +113,7 @@ const actions={
 
   // stepInfoList comes from wx.getWeRunData via CloudID, decrypted by the platform before it reaches us.
   async syncSteps(repo,u,ev,now){
-    if(!u.fish)fail('NO_FISH','领养雷龙后才能记录步数');
+    if(!confirmed(u.fish))fail('NO_FISH','确认领养雷龙后才能记录步数');
     const list=ev.weRunData&&ev.weRunData.data&&ev.weRunData.data.stepInfoList;
     if(!Array.isArray(list))fail('NO_WERUN','没有拿到微信运动数据');
     const week=R.weekKey(now),today=R.dayKey(now),firstDay=R.dayKey(u.fish.adoptedAt),ok=D.lifeOK(u.tank.decor);

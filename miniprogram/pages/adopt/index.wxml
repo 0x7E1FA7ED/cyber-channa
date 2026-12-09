@@ -8,16 +8,26 @@
   </block>
   <block wx:elif="{{step==='adopt'}}">
     <view class="h1">领养你的雷龙</view>
-    <view class="muted p">28 种雷龙随机出现，小型 70% · 中型 30%。领养后不能更换，好好照顾它。</view>
+    <view class="muted p">28 种雷龙随机出现，小型 70% · 中型 30%。第一次免费，不满意可以花金币重抽，确认领养后就不能再换了。</view>
     <view class="egg">✦</view>
     <button class="btn primary wide" bindtap="adopt" loading="{{busy}}">免费领养</button>
   </block>
   <block wx:else>
     <view class="h1 tier-{{tierKey}}">{{tierCn}} {{stars}}</view>
     <canvas type="2d" id="portrait" class="portrait"></canvas>
+    <view wx:if="{{artError}}" class="muted center err">{{artError}}</view>
     <view class="name">{{speciesName}}</view>
     <view class="muted center">{{latin}}</view>
-    <view class="muted p center">下一步：给它装上水泵、滤材和加热棒。</view>
-    <button class="btn primary wide" bindtap="enter">进入鱼缸</button>
+    <block wx:if="{{step==='pending'}}">
+      <view class="muted p center">不满意可以重抽，确认领养后就不能再换了。当前金币 <text class="coin">{{coins}}</text></view>
+      <view class="row two">
+        <button class="btn" bindtap="reroll" disabled="{{busy||coins<cost}}">重抽 · {{cost}} ◈</button>
+        <button class="btn primary" bindtap="confirm" loading="{{busy}}">确认领养</button>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="muted p center">下一步：给它装上水泵、滤材和加热棒。</view>
+      <button class="btn primary wide" bindtap="enter">进入鱼缸</button>
+    </block>
   </block>
 </view>
