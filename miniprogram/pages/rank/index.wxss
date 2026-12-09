@@ -24,3 +24,7 @@
 .note{margin-top:14rpx;line-height:1.6}
 .remindT{font-weight:900;margin-bottom:6rpx}
 .remind .btn{flex:none}
+.fishLine{display:flex;align-items:center;gap:10rpx;margin-top:6rpx;flex-wrap:wrap}
+.fishNm{font-size:24rpx;font-weight:800}
+.tierChip{font-size:20rpx;font-weight:900;padding:2rpx 10rpx;border-radius:6rpx;border:3rpx solid var(--ink);color:var(--ink)}
+.chip-common{background:#d3dbe8}.chip-rare{background:#6fd3ff}.chip-epic{background:#d6a8ff}.chip-legend{background:#ffd84d;box-shadow:0 0 12rpx #ffd84d}

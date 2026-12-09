@@ -19,6 +19,8 @@ const name=s=>D.species[s]?D.species[s][0]:'';
 const label=r=>r.fishName?r.fishName+' · '+name(r.s):name(r.s);
 const withKit=p=>p?{...p,kit:p.kit||[],kitText:(p.kit||[]).join('、')}:null;
 const tk=s=>D.species[s]?D.tier(s).key:'common';
+// Rarity name and stars for a row's fish, coloured by tier in the template.
+const withTier=r=>D.species[r.s]?{...r,tierCn:D.tier(r.s).cn,stars:D.stars(r.s)}:{...r,tierCn:'',stars:''};
 
 const PRIZE_DECOR=[{id:'gear-8',x:.86,y:.61,size:.8},{id:'gear-10',x:.72,y:.61,size:.8},{id:'gear-3',x:.94,y:.61,size:.8}]; // the three required devices only
 
@@ -37,13 +39,13 @@ Page({
     try{
       if(this.data.tab==='day'){
         const d=await api.call('dailyRank');
-        this.setData({list:withSnaps(d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:r.steps+' 步'}))),me:{rank:d.me.rank,value:d.me.steps+' 步'}});
+        this.setData({list:withSnaps(d.list.map(withTier).map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:r.steps+' 步'}))),me:{rank:d.me.rank,value:d.me.steps+' 步'}});
       }else if(this.data.tab==='week'){
         const d=await api.call('weeklyRank');
-        this.setData({list:withSnaps(d.list.map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:R.fmtDistance(r.distance)}))),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)},prize:withKit(d.tankReward)});
+        this.setData({list:withSnaps(d.list.map(withTier).map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:R.fmtDistance(r.distance)}))),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)},prize:withKit(d.tankReward)});
       }else{
         const d=await api.call('lastWeek');
-        this.setData({last:d,prize:withKit(d.tankReward),list:withSnaps(d.podium.map(r=>({...r,tierKey:tk(r.s),fish:label(r),value:R.fmtDistance(r.distance)})))});
+        this.setData({last:d,prize:withKit(d.tankReward),list:withSnaps(d.podium.map(withTier).map(r=>({...r,tierKey:tk(r.s),fish:label(r),value:R.fmtDistance(r.distance)})))});
       }
       wx.nextTick(()=>{this.drawSnapshots();this.drawPrize()});
     }catch(e){api.toastError(e)}
