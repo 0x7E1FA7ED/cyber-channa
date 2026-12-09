@@ -58,6 +58,10 @@ async function withTanks(repo,rows){
 }
 
 const actions={
+  // Switch between tanks the player owns (the starter tank plus any weekly champion rewards).
+  async useTank(repo,u,ev,now){const s=Number(ev.style);if(!u.ownedStyles.includes(s))fail('NOT_OWNED','还没有这个鱼缸，拿下周冠军才能获得');
+    u.tank.style=s;await saveUser(repo,u,now);return {user:publicUser(u)}},
+
   async login(repo,u,ev,now){return {user:publicUser(u),summary:await summary(repo,u,now),rules:R.RULES}},
 
   async setProfile(repo,u,ev,now){

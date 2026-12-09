@@ -184,3 +184,11 @@ test('the weekly champion wins a tank: week one is the 溪流缸, then the rotat
   assert.equal((await run(repo,'a',{action:'weeklyRank'},monday)).tankReward.style,0);
   assert.equal(R.tankRewardFor(0,[2,1]),0);assert.equal(R.tankRewardFor(0,[2,1,0,3]),null);
 });
+
+test('players can switch between tanks they own, and only those',async()=>{
+  const repo=memRepo();await run(repo,'w',{action:'login'});
+  await assert.rejects(run(repo,'w',{action:'useTank',style:1}),e=>e.code==='NOT_OWNED');
+  const u=await repo.get('users','w');u.ownedStyles=[2,1];u.tank.style=1;await repo.set('users','w',u);
+  assert.equal((await run(repo,'w',{action:'useTank',style:2})).user.tank.style,2);
+  assert.equal((await run(repo,'w',{action:'useTank',style:1})).user.tank.style,1);
+});

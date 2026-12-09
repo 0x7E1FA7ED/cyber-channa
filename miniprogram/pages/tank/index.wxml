@@ -55,8 +55,11 @@
   <view class="chips">
     <view wx:for="{{decorList}}" wx:key="i" class="tab {{editing===item.i?'on':''}}" data-i="{{item.i}}" bindtap="pickDecor">{{item.name}}</view>
   </view>
-  <view class="card-title sub">鱼缸 · {{tankName}}</view>
-  <view class="muted">鱼缸样式是每周 PK 第一名的奖励，去排行榜看看本周奖品。</view>
+  <view class="card-title sub">我的鱼缸</view>
+  <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll">
+    <view wx:for="{{myTanks}}" wx:key="style" class="tab {{user.tank.style===item.style?'on':''}}" data-s="{{item.style}}" bindtap="useTank">{{item.name}}</view>
+  </scroll-view>
+  <view class="muted">新鱼缸是每周 PK 第一名的奖励，去排行榜看看本周奖品。</view>
 </view>
 
 </block>
