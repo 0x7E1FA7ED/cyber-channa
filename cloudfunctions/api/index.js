@@ -39,7 +39,8 @@ exports.main=async(event)=>{
       return remindWeek(repo,Date.now(),(openid,deadline)=>cloud.openapi.subscribeMessage.send({touser:openid,templateId:REMIND.tmplId,page:REMIND.page,
         miniprogramState:'formal',data:Object.fromEntries(Object.entries(REMIND.data).map(([k,v])=>[k,{value:String(v).replace('{deadline}',deadline)}]))}));
     }
-    return settleWeek(repo,R.closedWeek(Date.now()),Date.now());
+    // A timer can fire a moment before 20:00:00; one minute of slack keeps it from settling the previous week instead.
+    return settleWeek(repo,R.closedWeek(Date.now()+60000),Date.now());
   }
   try{return {ok:true,data:await handle(repo,OPENID,event)}}
   catch(e){if(e.code)return {ok:false,code:e.code,message:e.message};console.error(e);return {ok:false,code:'SERVER',message:'服务器出错：'+String(e&&(e.errMsg||e.message)||e).slice(0,200)}}

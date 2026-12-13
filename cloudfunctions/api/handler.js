@@ -232,7 +232,7 @@ const actions={
     const mine=await repo.get('weeks',u.openid+'_'+week);
     const myRank=mine&&mine.distance>0?(await repo.count('weeks',{week,distance:{$gt:mine.distance}}))+1:null;
     return {week,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,fishName:r.fishName,fishId:r.fishId,distance:r.distance,tank:r.tank,fishS:r.fishS,me:r.openid===u.openid})),
-      me:{distance:mine?mine.distance:0,rank:myRank},tankReward:tankInfo(R.scheduledTank(await repo.count('settlements',{})))};
+      me:{distance:mine?mine.distance:0,rank:myRank},tankReward:tankInfo(R.scheduledTank(await repo.count('settlements',{players:{$gt:0}})))};
   },
 
   // Latest settled PK: this week's from Sunday 20:00, otherwise last week's.
@@ -252,7 +252,7 @@ async function settleWeek(repo,week,now){
   for(const e of entries){const u=await repo.get('users',e.openid);if(u)users.set(e.openid,u)}
   const results=R.weeklyRewards(entries);
   // The week's champion also wins a tank style, which is equipped straight away.
-  const nth=await repo.count('settlements',{});let tankReward=null;
+  const nth=await repo.count('settlements',{players:{$gt:0}});let tankReward=null;
   for(const r of results){
     const u=users.get(r.openid);if(!u)continue;
     u.coins+=r.coins;if(r.coins)await ledger(repo,u.openid,r.coins,u.coins,'settle','第'+r.rank+'名 '+week,now);

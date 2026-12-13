@@ -289,3 +289,12 @@ test('every coin change is written to the ledger',async()=>{
   assert.equal(rows.filter(r=>r.action==='buy').length,3);
   assert.equal(R.RULES.startCoins+rows.reduce((a,r)=>a+r.delta,0),u.coins);
 });
+
+test('an empty settlement does not use up a limited tank',async()=>{
+  const repo=memRepo();
+  await settleWeek(repo,'20261130',Date.parse('2026-12-06T12:00:00Z')); // nobody played
+  await readyPlayer(repo,'a');await run(repo,'a',{action:'syncSteps',weRunData:werun([[day(0),12000]])});
+  const r=await run(repo,'a',{action:'weeklyRank'});assert.equal(r.tankReward.style,R.RULES.tankRewards[0]);
+  await settleWeek(repo,R.weekKey(T),Date.parse('2026-12-13T12:00:00Z'));
+  const u=await repo.get('users','a');assert.equal(u.tank.style,R.RULES.tankRewards[0]);
+});

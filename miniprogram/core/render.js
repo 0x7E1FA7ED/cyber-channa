@@ -46,6 +46,18 @@ function asset(c,x,y,w,h,id,pal,shadow=true){let b=baseId(id),n=variant(id);if(s
 function placedDecor(c,w,h,style,decor,front,overflow=false){let pal=pxPal[style]||pxPal[0];decor.map(decorObject).filter(d=>groundDecor(d.id)&&!mounted(d.id)&&(overflow?['wood','rock','plant'].includes(baseId(d.id)):(d.y>=.78)===front)).sort((a,b)=>a.y-b.y).forEach(d=>{let [dw,dh]=dimensions(d,w,h),x=w*d.x,y=h*(.76+(d.y-.58)*.5);asset(c,x,y,dw,dh,d.id,pal,!overflow)})}
 
 // Back-panel LED: a glowing backdrop behind the decor (brightest just above the substrate), plus the strip itself.
+// A big palm frond hanging into the back of the tank (pixel art, drawn on the low-res environment layer).
+function palmFrond(c,W,H,f){const q=(t,a,b,m)=>(1-t)*(1-t)*a+2*(1-t)*t*m+t*t*b;
+ const P=t=>[q(t,W*f.x0,W*f.x1,W*f.cx),q(t,H*f.y0,H*f.y1,H*f.cy)];c.save();c.lineCap='round';
+ const greens=['#1d4f25','#2b6b2f','#3d8a38','#56a845'];
+ for(let k=0;k<2;k++)for(let i=3;i<=97;i+=1.6){const t=i/100,[x,y]=P(t),[x2,y2]=P(Math.min(1,t+.01)),ang=Math.atan2(y2-y,x2-x),side=k?1:-1;
+  const len=H*f.len*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.08)),.7)*(0.88+0.12*Math.sin(i*2.3)),a=ang+side*1.05;
+  const ex=x+Math.cos(a)*len*.75+Math.cos(ang)*len*.35,ey=y+Math.sin(a)*len*.75+Math.sin(ang)*len*.35+len*.45;
+  const mx=x+Math.cos(a)*len*.45,my=y+Math.sin(a)*len*.45;
+  c.strokeStyle=greens[(i*7|0)%4];c.lineWidth=Math.max(1.2,H*.02);c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,ex,ey);c.stroke();
+  c.strokeStyle='#b8e08a66';c.lineWidth=Math.max(.6,H*.006);c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,ex,ey);c.stroke()}
+ c.strokeStyle='#f0d49a';c.lineWidth=Math.max(1.5,H*.02);c.beginPath();for(let i=0;i<=40;i++){const [x,y]=P(i/40);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+ c.restore()}
 function backLight(c,W,H,cols,sy){let [lo,hi]=cols;c.save();
  let d=c.createLinearGradient(0,0,0,sy);d.addColorStop(0,'rgba(4,6,14,.55)');d.addColorStop(.5,'rgba(4,6,14,.25)');d.addColorStop(1,'rgba(4,6,14,0)');c.fillStyle=d;c.fillRect(0,0,W,sy);
  c.globalCompositeOperation='screen';
@@ -60,6 +72,7 @@ function pxEnvironment(W,H,style,decor){let key=[W,H,style,decorKey(decor)].join
  // Sparse underwater pixel dust and layered substrate.
  for(let i=0;i<Math.floor(W*H/800);i++){let x=seed(i*8+17)*W,y=seed(i*8+18)*sy;pxRect(c,x,y,i%11===0?2:1,1,i%4===0?'#d4f8d63b':'#dcf0d21a')}
  if(st.back)backLight(c,W,H,st.back,sy);
+ if(st.frond)palmFrond(c,W,H,st.frond);
  const sd=decor.find(d=>baseId(decorId(d))==='sand'),bc=sand?pxHex(sandColors[variant(decorId(sd))]):[40,60,66];const bed=[.45,.65,.82,1,1.13,1.26].map(f=>'#'+bc.map(x=>Math.min(255,Math.round(x*f)).toString(16).padStart(2,'0')).join(''));
  let horizon=[];for(let x=0;x<W;x++){let n=Math.round((sand?sy:H*.94)+(Math.sin(x*.065)*.012+Math.sin(x*.027+2)*.016)*H);horizon[x]=n;pxRect(c,x,n,1,H-n,bed[2]);pxRect(c,x,n,1,2,bed[4]);pxRect(c,x,n+Math.round((H-n)*.63),1,H,bed[1])}
  for(let i=0;i<(sand?Math.round(W*H/48):0);i++){let x=Math.floor(seed(i*5+70)*W),y=horizon[x]+1+Math.floor(seed(i*5+71)*(H-horizon[x]-1)),len=1+Math.floor(seed(i*5+72)*4),col=bed[[1,2,2,3,3,4,2,0,3,5][Math.floor(seed(i*5+73)*10)]];pxRect(c,x,y,len,i%9===0?2:1,col)}
