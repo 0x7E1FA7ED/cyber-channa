@@ -17,10 +17,11 @@
   <view class="rw rw3"><text class="rwRank">第 3 名</text><text class="rwVal"><text class="coin">500</text> 金币</text></view>
   <view class="rw"><text class="rwRank">其他</text><text class="rwVal">游满 3 km（3 万步）得 <text class="coin">200</text> 金币</text></view>
 </view>
-<view class="card prize" wx:if="{{prize&&(tab==='prize'||tab==='last')}}">
+<view class="card lastPrize row" wx:if="{{prize&&tab==='last'}}"><text class="muted">上周冠军获得</text><text class="lpName">{{prize.name}}</text><text class="muted lpEn">{{prize.en}}</text></view>
+<view class="card prize" wx:if="{{prize&&tab==='prize'}}">
   <view class="prizeRays"></view>
   <view class="prizeRibbon"><text>★ 冠军限定 ★</text></view>
-  <view class="prizeHead"><text class="prizeTag">{{tab==='prize'?'本周第一名奖励':'上周冠军获得'}}</text><text class="prizeEn">{{prize.en}}</text></view>
+  <view class="prizeHead"><text class="prizeTag">本周第一名奖励</text><text class="prizeEn">{{prize.en}}</text></view>
   <view class="prizeStage">
     <canvas type="2d" id="prize" class="prizeCv"></canvas>
     <view class="prizeShine"></view>
