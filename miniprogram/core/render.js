@@ -24,7 +24,7 @@ function fish(c,x,y,size,s,flip,t=0,pose=0,turn=null){const im=fishArt[s];if(!im
 function swimPose(t,f,i,w,h,multiple){let phase=t*.24+i*2.3+(f.id||1)*.65;let half=Math.floor((phase+Math.PI/2)/Math.PI),q=(phase+Math.PI/2)-half*Math.PI;let from=half%2===0?1:-1;let xx=w*(.5+Math.sin(phase)*.30),yy=h*(.43+Math.sin(phase*.8+i)*.17);if(multiple)yy=h*(.20+(i%4)*.16+Math.sin(phase)*.045);let window=.16;let turn=null;let direction=Math.cos(phase)>0?1:-1;if(q<window||q>Math.PI-window){let boundary=q<window?half:half+1;let delta=q<window?q:q-Math.PI;let p=clamp((delta+window)/(2*window),0,1);let before=boundary%2===0?-1:1;turn={p,from:before,arc:boundary%2===0?-1:1};yy+=Math.sin(p*Math.PI)*h*.05*turn.arc;direction=before}return {xx,yy,direction,turn}}
 // V0.5: handcrafted pixel aquascapes. Environment and fish are composited independently.
 const pxPal=[
- {water:['#183d42','#38605b','#9a7354','#d99b59'],bed:['#181f24','#343b35','#565445','#837559','#ad9470','#d8b68b'],leaf:['#102b2b','#1e453a','#326449','#578557','#8fa36d'],wood:['#141b20','#302b29','#504034','#73513a','#a1774e','#c59b68'],stone:['#172326','#28383a','#45504a','#626b5c','#8a8d73']},
+ {water:['#07090a','#121411','#3a2d16','#8a6224'],bed:['#181f24','#343b35','#565445','#837559','#ad9470','#d8b68b'],leaf:['#102b2b','#1e453a','#326449','#578557','#8fa36d'],wood:['#1a120c','#3a2818','#6a4a2c','#9a7246','#c9a06a','#ecd2a0'],stone:['#172326','#28383a','#45504a','#626b5c','#8a8d73']},
  {water:['#111d3e','#1f4560','#385275','#8e527e'],bed:['#131b31','#25283d','#424052','#61516b','#886d8b','#b59bb4'],leaf:['#102f3b','#17525a','#27867d','#51b6a3','#8ad4c1'],wood:['#181b2d','#332837','#58414c','#835966','#a17a85','#c498a2'],stone:['#141b2f','#29334c','#415773','#647b97','#96a9c3']},
  {water:['#122b30','#214b44','#48705a','#85a075'],bed:['#152a24','#283d30','#42543a','#6d7250','#99976b','#bcb68b'],leaf:['#0b2b25','#154437','#2b6b45','#529a58','#a5cd78'],wood:['#152620','#30372b','#514936','#756046','#a08458','#bdab72'],stone:['#142c2b','#2d4640','#4c6153','#788572','#a1ac90']},
  {water:['#3a8696','#64acb6','#a4d6d2','#e2f4ec'],bed:['#23363e','#39515a','#5a7376','#7c9090','#a6b1a7','#d5d6c0'],leaf:['#173a40','#285b54','#458571','#77ac85','#a7c49a'],wood:['#1c3036','#394745','#626554','#878571','#b3ab89','#dbcb9e'],stone:['#233841','#3e5962','#65828b','#93a9ad','#c0d0cb']}
@@ -118,6 +118,20 @@ function causticTex(rgb){
   const s=newCanvas(40,40),sg=s.getContext('2d');sg.drawImage(im,0,0,40,40);
   causticCache.set(key,s);return s;
 }
+// Dark-room spotlight: the tank sits in shadow and a single lamp throws a cone of warm light onto the bed.
+function spotLight(c,x,y,fw,fh,sp){
+ let W=Math.max(1,Math.round(fw)),H=Math.max(1,Math.round(fh)),m=newCanvas(W,H),g=m.getContext('2d'),lx=W*sp.x,bx=lx+W*sp.lean,w1=W*sp.w,col=sp.color;
+ // Shadow layer with the lamp's cone and floor pool cut out of it (soft edges), so lit areas keep their true colours.
+ g.fillStyle='rgba(2,3,6,.58)';g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';
+ g.filter=`blur(${Math.max(3,W*.045)}px)`;g.fillStyle='rgba(0,0,0,.85)';g.beginPath();g.moveTo(lx-W*.05,-4);g.lineTo(lx+W*.05,-4);g.lineTo(bx+w1*.5,H);g.lineTo(bx-w1*.5,H);g.closePath();g.fill();g.filter='none';
+ let r=g.createRadialGradient(bx,H*.88,0,bx,H*.88,w1*.9);r.addColorStop(0,'rgba(0,0,0,1)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,W,H);
+ c.save();c.beginPath();c.rect(x,y,fw,fh);c.clip();c.drawImage(m,x,y,fw,fh);
+ // Faint haze in the beam and a warm hot spot where it lands.
+ c.globalCompositeOperation='screen';c.filter=`blur(${Math.max(3,fw*.03)}px)`;
+ let hz=c.createLinearGradient(0,y,0,y+fh);hz.addColorStop(0,col+'40');hz.addColorStop(1,col+'10');c.fillStyle=hz;
+ c.beginPath();c.moveTo(x+lx-fw*.03,y);c.lineTo(x+lx+fw*.03,y);c.lineTo(x+bx+w1*.35,y+fh);c.lineTo(x+bx-w1*.35,y+fh);c.closePath();c.fill();c.filter='none';
+ let p=c.createRadialGradient(x+bx,y+fh*.9,0,x+bx,y+fh*.9,w1*.55);p.addColorStop(0,col+'70');p.addColorStop(1,col+'00');c.fillStyle=p;c.fillRect(x,y,fw,fh);
+ c.restore()}
 function waterLight(c,x,y,fw,fh,dx,dy,R,B,decor,t){
   const rgb=tankLamp(decor);if(!rgb)return;
   const lit=rgb.map(v=>Math.round(v*.75+255*.25)),L=a=>`rgba(${lit.join(',')},${a})`;
@@ -194,6 +208,7 @@ function scene(c,w,h,style,t=0,fishes=[],decor=[],labels=false,tank=null){
  let top=c.createLinearGradient(0,y+dy,0,y);top.addColorStop(0,'#173d4c');top.addColorStop(1,'#77bbbd');polygon(c,[[x,y],[R,y],[R+dx,y+dy],[x+dx,y+dy]],top,edge,1.5);
  c.save();c.beginPath();[[x,y],[R,y],[R+dx,y+dy],[x+dx,y+dy]].forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.clip();for(let k=0;k<8;k++){c.strokeStyle=k%2?'#d8ffff60':'#153d5560';c.lineWidth=Math.max(1,w/450);c.beginPath();for(let j=0;j<=24;j++){let a=j/24,b=(k+1)/9;let xx=x+fw*a+dx*b,yy=y+dy*b+Math.sin(a*13+t*.8+k)*h*.004;j?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}c.restore();
  waterLight(c,x,y,fw,fh,dx,dy,R,B,decor,t);
+ if(st.spot)spotLight(c,x,y,fw,fh,st.spot);
  if(tank){c.save();c.translate(x,y);c.beginPath();c.rect(0,0,fw,fh);c.clip();drawPlacement(c,fw,fh,tank,tank.editing??-1);c.restore()}
  // Glass front: transparent reflection bands, side panel tint and bright seam.
  polygon(c,[[x+fw*.03,y+3],[x+fw*.095,y+3],[x+fw*.04,B-fh*.16],[x+fw*.018,B-fh*.08]],'#d6ffff0d');polygon(c,[[R,y],[R+dx,y+dy],[R+dx,B+dy],[R,B]],'#0c263955');
