@@ -280,6 +280,15 @@ test('Sunday reminder goes once to players who subscribed this week, and not aft
   assert.equal((await remindWeek(repo,Date.parse('2026-12-13T12:30:00Z'),async()=>{})).skipped,'closed');
 });
 
+test('a failed Sunday reminder is retried instead of being marked as sent',async()=>{
+  const {remindWeek}=require('../cloudfunctions/api/handler.js');
+  const repo=memRepo();await run(repo,'a',{action:'login'});await run(repo,'a',{action:'remindMe'});
+  const sunday18=Date.parse('2026-12-13T10:00:00Z');
+  assert.equal((await remindWeek(repo,sunday18,async()=>{throw new Error('temporary')})).sent,0);
+  const sent=[];await remindWeek(repo,sunday18,async(o,d,r)=>sent.push([o,d,r]));
+  assert.deepEqual(sent,[['a','2026-12-13 20:00','2026-12-13 18:00']]);
+});
+
 test('every coin change is written to the ledger',async()=>{
   const repo=memRepo();await readyPlayer(repo,'l');
   await run(repo,'l',{action:'syncSteps',weRunData:werun([[day(0),3000]])});

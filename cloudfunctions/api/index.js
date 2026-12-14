@@ -36,8 +36,8 @@ exports.main=async(event)=>{
     // Sunday 18:00: PK reminder to players who subscribed this week.
     if(event.TriggerName==='weeklyRemind'){
       if(/^YOUR_/.test(REMIND.tmplId))return {skipped:'no template'};
-      return remindWeek(repo,Date.now(),(openid,deadline)=>cloud.openapi.subscribeMessage.send({touser:openid,templateId:REMIND.tmplId,page:REMIND.page,
-        miniprogramState:'formal',data:Object.fromEntries(Object.entries(REMIND.data).map(([k,v])=>[k,{value:String(v).replace('{deadline}',deadline)}]))}));
+      return remindWeek(repo,Date.now(),(openid,deadline,reminder)=>cloud.openapi.subscribeMessage.send({touser:openid,templateId:REMIND.tmplId,page:REMIND.page,
+        miniprogramState:'formal',data:Object.fromEntries(Object.entries(REMIND.data).map(([k,v])=>[k,{value:String(v).replace('{deadline}',deadline).replace('{reminder}',reminder)}]))}));
     }
     // A timer can fire a moment before 20:00:00; one minute of slack keeps it from settling the previous week instead.
     return settleWeek(repo,R.closedWeek(Date.now()+60000),Date.now());

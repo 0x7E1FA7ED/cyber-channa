@@ -273,12 +273,13 @@ async function settleWeek(repo,week,now){
 // Sunday reminder: everyone who asked for it this week, before the PK closes. send(openid,deadlineText) does the WeChat call.
 async function remindWeek(repo,now,send){
   const week=R.weekKey(now),cut=R.weekCutoff(week);if(now>=cut)return {week,sent:0,skipped:'closed'};
-  const d=new Date(cut+R.RULES.tzOffsetMinutes*60000),p=n=>String(n).padStart(2,'0');
-  const deadline=`${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  const p=n=>String(n).padStart(2,'0');
+  const format=ts=>{const x=new Date(ts+R.RULES.tzOffsetMinutes*60000);return `${x.getUTCFullYear()}-${p(x.getUTCMonth()+1)}-${p(x.getUTCDate())} ${p(x.getUTCHours())}:${p(x.getUTCMinutes())}`};
+  const deadline=format(cut),reminder=format(cut-2*60*60*1000);
   const users=await repo.all('users',{remindWeek:week});let sent=0;
   for(const u of users){if(u.remindSent===week)continue;
-    try{await send(u.openid,deadline);sent++}catch(e){console.warn('[remind]',u.openid,e&&(e.errCode||e.message))}
-    u.remindSent=week;await repo.set('users',u.openid,u)}
+    try{await send(u.openid,deadline,reminder);sent++;u.remindSent=week;await repo.set('users',u.openid,u)}
+    catch(e){console.warn('[remind]',u.openid,e&&(e.errCode||e.message))}}
   return {week,sent};
 }
 

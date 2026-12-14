@@ -23,7 +23,9 @@
 .rw1{background:#5a4a2a;box-shadow:0 0 0 3rpx var(--coin)}.rw1 .rwRank{color:var(--coin)}.rw2 .rwRank{color:#e3e8f2}.rw3 .rwRank{color:#f0a76a}
 .note{margin-top:14rpx;line-height:1.6}
 .remindT{font-weight:900;margin-bottom:6rpx}
-.remind .btn{flex:none}
+.remindRow{align-items:flex-start;padding:16rpx 0;border-bottom:3rpx solid var(--line)}
+.remindRow:last-child{border-bottom:0;padding-bottom:0}.remindRow:first-of-type{padding-top:0}
+.remindCopy{flex:1;min-width:0}.remindRow .btn{flex:none}
 .fishLine{display:flex;align-items:center;gap:10rpx;margin-top:6rpx;flex-wrap:wrap}
 .fishNm{font-size:24rpx;font-weight:800}
 .tierChip{font-size:20rpx;font-weight:900;padding:2rpx 10rpx;border-radius:6rpx;border:3rpx solid var(--ink);color:var(--ink)}

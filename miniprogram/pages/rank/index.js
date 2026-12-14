@@ -23,17 +23,31 @@ const tk=s=>D.species[s]?D.tier(s).key:'common';
 const withTier=r=>D.species[r.s]?{...r,tierCn:D.tier(r.s).cn,stars:D.stars(r.s)}:{...r,tierCn:'',stars:''};
 
 const PRIZE_DECOR=[{id:'gear-8',x:.86,y:.61,size:.8},{id:'gear-10',x:.72,y:.61,size:.8},{id:'gear-3',x:.94,y:.61,size:.8}]; // the three required devices only
+const CALENDAR_KEY='dailyStepCalendarV1';
 
 Page({
-  data:{remindOn:null,tab:'week',list:[],me:null,last:null,prize:null,loading:false,big:null},
+  data:{remindOn:null,calendarOn:false,tab:'week',list:[],me:null,last:null,prize:null,loading:false,big:null},
   onShow(){this.load();this.refreshRemind()},
   onHide(){this.closeTank()},onUnload(){this.closeTank()},
   noop(){},
   refreshRemind(){
     const id=require('../../config.js').remindTmplId,u=getApp().globalData.user;
-    this.setData({remindOn:!id||/^YOUR_/.test(id)?null:!!(u&&u.remindWeek===R.weekKey(Date.now()))});
+    this.setData({remindOn:!id||/^YOUR_/.test(id)?null:!!(u&&u.remindWeek===R.weekKey(Date.now())),calendarOn:!!wx.getStorageSync(CALENDAR_KEY)});
   },
   async remind(){const ok=await api.askRemind();if(ok)wx.showToast({title:'周日 18:00 提醒你',icon:'none'});this.refreshRemind()},
+  async addDailyReminder(){
+    if(this.data.calendarOn)return;
+    if(typeof wx.addPhoneRepeatCalendar!=='function')return wx.showToast({title:'当前微信版本不支持系统日历提醒',icon:'none'});
+    const start=new Date();start.setHours(21,0,0,0);if(start.getTime()<=Date.now()+60000)start.setDate(start.getDate()+1);
+    try{
+      await new Promise((resolve,reject)=>wx.addPhoneRepeatCalendar({
+        title:'同步雷龙步数',startTime:Math.floor(start.getTime()/1000),alarm:true,alarmOffset:0,repeatInterval:'day',
+        description:'打开赛博雷龙PK同步微信步数。周日PK请在20:00前同步。',success:resolve,fail:reject,
+      }));
+      wx.setStorageSync(CALENDAR_KEY,{startTime:start.getTime(),createdAt:Date.now()});
+      this.setData({calendarOn:true});wx.showToast({title:'已添加每日提醒',icon:'success'});
+    }catch(e){if(!/cancel/i.test(String(e&&e.errMsg||e)))wx.showToast({title:'添加失败，请检查日历权限',icon:'none'})}
+  },
   onPullDownRefresh(){this.load().then(()=>wx.stopPullDownRefresh())},
   pick(e){this.closeTank();this.setData({tab:e.currentTarget.dataset.tab,list:[],me:null,prize:null},()=>this.load())},
   async load(){
