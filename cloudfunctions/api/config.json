@@ -1,7 +1,4 @@
 {
-  "permissions": { "openapi": ["security.msgSecCheck", "subscribeMessage.send"] },
-  "triggers": [
-    { "name": "weeklySettle", "type": "timer", "config": "0 0 20 * * 0 *" },
-    { "name": "weeklyRemind", "type": "timer", "config": "0 0 18 * * 0 *" }
-  ]
+  "permissions": { "openapi": ["security.msgSecCheck"] },
+  "triggers": []
 }

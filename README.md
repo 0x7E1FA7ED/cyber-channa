@@ -102,9 +102,10 @@
 | `dailyRank` / `weeklyRank` / `lastWeek` | 今日步数榜、本周 PK 榜（含本周奖励鱼缸）、上周结果 |
 | `remindMe` | 记录本周已订阅周日提醒 |
 
-定时触发器（`config.json`）：
-- `weeklySettle`：`0 0 20 * * 0 *`，周日 20:00 结算本周，发金币、头衔和限定鱼缸
-- `weeklyRemind`：`0 0 18 * * 0 *`，周日 18:00 给订阅过的玩家发提醒
+独立定时云函数（各自的 `config.json`）：
+- `settlement` / `weeklySettle`：每 10 分钟检查已截止的最新一周；周日 20:00 起结算，异常可续跑。排名先冻结，金币、鱼缸和唯一奖励记录在事务内原子写入。
+- `reminder` / `weeklyRemind`：周日窗口内检查，实际发送仅限北京时间 18:00–20:00，成功后记录本周已发。
+- `api` 的 `lastWeek` 在尚未结算时尝试调用 `settlement` 补结算。
 
 ### 云函数 `assets`
 
@@ -118,6 +119,7 @@
 | `steps` | 每人每天的步数和计入数（`day` + `counted` 建索引） |
 | `weeks` | 每人每周的游动距离和复核标记（`week` + `distance` 建索引） |
 | `settlements` | 每周结算结果（领奖台、本周奖励鱼缸） |
+| `settlementPlans` | 截止后冻结的周排名与奖励计划，供中断后续跑 |
 | `rewards` | 每人每周的奖励记录 |
 | `ledger` | 金币流水：每次变动的数额、余额、原因、日期、周 |
 
@@ -135,7 +137,9 @@ miniprogram/
   images/dex/          图鉴静态小图（28 张）
   images/tab/          底栏像素图标
   pages/               adopt 领养 · tank 鱼缸 · shop 装饰 · records 记录 · dex 图鉴 · rank 每周PK
-cloudfunctions/api     游戏逻辑 + 定时结算 + 订阅提醒（remind.config.js 填模板）
+cloudfunctions/api     游戏 API（不再负责定时任务）
+cloudfunctions/settlement  周 PK 结算、失败恢复、幂等发奖
+cloudfunctions/reminder    微信订阅提醒（remind.config.js 填模板）
 cloudfunctions/assets  鱼的图集，自动传到云存储
 shared/                物种、概率、装饰、鱼缸样式、数值规则
 scripts/sync-shared.js 同步 shared/
@@ -148,7 +152,7 @@ docs/screenshots/      README 截图
 
 1. 用微信开发者工具打开本目录，`project.config.json` 填 AppID，`miniprogram/config.js` 填云环境 ID。
 2. 右键 `cloudfunctions/assets` →「上传并部署：云端安装依赖」。
-3. 右键 `cloudfunctions/api` →「上传并部署：云端安装依赖」，再「上传触发器」。
+3. 部署 `api`、`settlement`、`reminder` 三个函数。部署后二者的触发器需在云端实际存在，建议使用 CloudBase CLI `fn trigger create` 并通过调用日志验证。`reminder` 的微信云调用权限需通过微信开发者工具上传 `config.json` 生效。不要在 `api` 保留旧的触发器。
 4. 数据库建索引：`steps` 上 `day` 升序 + `counted` 降序；`weeks` 上 `week` 升序 + `distance` 降序。
 5. 小程序后台用户隐私保护指引里勾选「微信运动步数」和「昵称、头像」。
 6. 上传代码，设为体验版。
@@ -158,8 +162,8 @@ docs/screenshots/      README 截图
 ### 周日 PK 提醒（订阅消息）
 
 1. 小程序后台 →「功能 → 订阅消息」选一个一次性模板（例如「活动提醒」，含活动名称、截止时间、备注）。
-2. 模板 ID 填进 `miniprogram/config.js` 的 `remindTmplId` 和 `cloudfunctions/api/remind.config.js` 的 `tmplId`，`data` 字段名改成模板实际的字段。
-3. 重新部署 `api` 并上传触发器。微信规定一次同意只能发一条，所以每周要重新订阅。
+2. 模板 ID 填进 `miniprogram/config.js` 的 `remindTmplId` 和 `cloudfunctions/reminder/remind.config.js` 的 `tmplId`，`data` 字段名改成模板实际的字段。
+3. 重新部署 `reminder`，确认微信云调用权限及定时触发器。微信规定一次同意只能发一条，所以每周要重新订阅。
 
 ## 开发与测试
 

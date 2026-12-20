@@ -1,0 +1,4 @@
+{
+  "permissions": {"openapi":["subscribeMessage.send"]},
+  "triggers": [{"name":"weeklyRemind","type":"timer","config":"0 0,10,20,30,40,50 10-19 * * SUN *"}]
+}

@@ -307,3 +307,30 @@ test('an empty settlement does not use up a limited tank',async()=>{
   await settleWeek(repo,R.weekKey(T),Date.parse('2026-12-13T12:00:00Z'));
   const u=await repo.get('users','a');assert.equal(u.tank.style,R.RULES.tankRewards[0]);
 });
+
+test('interrupted and concurrent settlement only grant each reward once',async()=>{
+  const repo=memRepo();
+  for(const [id,steps] of [['a',18000],['b',15000],['c',10000]]){
+    await readyPlayer(repo,id);
+    await run(repo,id,{action:'syncSteps',weRunData:werun([[day(0),steps]])});
+  }
+  const week=R.weekKey(T),now=R.weekCutoff(week);
+  const before=(await repo.get('users','b')).coins;
+  // Interrupt only the final write, leaving the player transactions committed.
+  const transaction=repo.transaction;
+  repo.transaction=work=>transaction(async tx=>{
+    const original=tx.set;
+    const proxy={...tx,set:async(c,id,data)=>{if(c==='settlements')throw new Error('interrupted');return original(c,id,data)}};
+    return work(proxy);
+  });
+  await assert.rejects(settleWeek(repo,week,now),/interrupted/);
+  repo.transaction=transaction;
+  assert.equal((await repo.get('users','b')).coins,before+800);
+  const winner=await repo.get('users','a');
+  await Promise.all([settleWeek(repo,week,now+1000),settleWeek(repo,week,now+2000)]);
+  assert.deepEqual(await repo.get('users','a'),winner);
+  assert.equal((await repo.get('users','b')).coins,before+800);
+  assert.equal((await repo.all('rewards',{week})).length,3);
+  assert.equal((await repo.all('ledger',{week,action:'settle'})).length,2);
+  assert.equal((await repo.get('settlements',week)).players,3);
+});

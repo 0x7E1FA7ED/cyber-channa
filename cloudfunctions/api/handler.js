@@ -2,6 +2,7 @@
 // repo: get(coll,id) set(coll,id,data) top(coll,where,field,limit) count(coll,where) all(coll,where) many(coll,ids)
 const D=require('./shared/data.js');
 const R=require('./shared/rules.js');
+const {settleWeek,remindWeek}=require('./shared/weekly-jobs.js');
 
 class GameError extends Error{constructor(code,msg){super(msg);this.code=code}}
 const fail=(code,msg)=>{throw new GameError(code,msg)};
@@ -243,45 +244,6 @@ const actions={
       tankReward:s?tankInfo(s.tankReward):null};
   },
 };
-
-// Weekly PK settlement. Idempotent: a week is settled once.
-async function settleWeek(repo,week,now){
-  if(await repo.get('settlements',week))return {week,skipped:true};
-  const entries=await repo.all('weeks',{week});
-  const users=new Map();
-  for(const e of entries){const u=await repo.get('users',e.openid);if(u)users.set(e.openid,u)}
-  const results=R.weeklyRewards(entries);
-  // The week's champion also wins a tank style, which is equipped straight away.
-  const nth=await repo.count('settlements',{players:{$gt:0}});let tankReward=null;
-  for(const r of results){
-    const u=users.get(r.openid);if(!u)continue;
-    u.coins+=r.coins;if(r.coins)await ledger(repo,u.openid,r.coins,u.coins,'settle','第'+r.rank+'名 '+week,now);
-    if(r.title)u.titles=[...(u.titles||[]),{week,title:r.title,s:u.fish&&u.fish.s,fishId:u.fish&&u.fish.id}];
-    let won=null;
-    if(r.title){u.ownedStyles=Array.isArray(u.ownedStyles)?u.ownedStyles:[R.RULES.defaultStyle];won=R.tankRewardFor(nth,u.ownedStyles);
-      if(won!=null){u.ownedStyles=[...u.ownedStyles,won];u.tank=u.tank||{decor:[]};u.tank.style=won;tankReward=won;
-        u.bag=u.bag||{};for(const k of D.styles[won].kit||[])addBag(u,k.id)}}  // the tank's starter decor goes to the bag
-    await saveUser(repo,u,now);
-    await repo.set('rewards',r.openid+'_'+week,{openid:r.openid,week,rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,tankReward:won,createdAt:now});
-  }
-  const byId=new Map(entries.map(e=>[e.openid,e]));
-  const podium=results.slice(0,10).map(r=>{const e=byId.get(r.openid);return {openid:r.openid,rank:r.rank,distance:r.distance,coins:r.coins,title:r.title,nickname:e.nickname,s:e.s,fishName:e.fishName,fishId:e.fishId}});
-  await repo.set('settlements',week,{week,players:results.length,podium,tankReward,settledAt:now});
-  return {week,players:results.length};
-}
-
-// Sunday reminder: everyone who asked for it this week, before the PK closes. send(openid,deadlineText) does the WeChat call.
-async function remindWeek(repo,now,send){
-  const week=R.weekKey(now),cut=R.weekCutoff(week);if(now>=cut)return {week,sent:0,skipped:'closed'};
-  const p=n=>String(n).padStart(2,'0');
-  const format=ts=>{const x=new Date(ts+R.RULES.tzOffsetMinutes*60000);return `${x.getUTCFullYear()}-${p(x.getUTCMonth()+1)}-${p(x.getUTCDate())} ${p(x.getUTCHours())}:${p(x.getUTCMinutes())}`};
-  const deadline=format(cut),reminder=format(cut-2*60*60*1000);
-  const users=await repo.all('users',{remindWeek:week});let sent=0;
-  for(const u of users){if(u.remindSent===week)continue;
-    try{await send(u.openid,deadline,reminder);sent++;u.remindSent=week;await repo.set('users',u.openid,u)}
-    catch(e){console.warn('[remind]',u.openid,e&&(e.errCode||e.message))}}
-  return {week,sent};
-}
 
 // Coin ledger: one row per balance change, for tuning the economy (collection `ledger`).
 const REASONS={reroll:'重抽',buy:'购买',checkout:'装饰结算',syncSteps:'步数',settle:'周PK奖励'};

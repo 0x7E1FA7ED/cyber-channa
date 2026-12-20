@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "envId": "cloud1-d8g4ff0e1c02a82fa",
+  "functionRoot": "cloudfunctions",
+  "functions": [
+    {"name":"api","timeout":20,"runtime":"Nodejs16.13","handler":"index.main","installDependency":true},
+    {"name":"settlement","timeout":60,"runtime":"Nodejs16.13","handler":"index.main","installDependency":true,"triggers":[{"name":"weeklySettle","type":"timer","config":"0 0,10,20,30,40,50 * * * * *"}]},
+    {"name":"reminder","timeout":60,"runtime":"Nodejs16.13","handler":"index.main","installDependency":true,"triggers":[{"name":"weeklyRemind","type":"timer","config":"0 0,10,20,30,40,50 10-19 * * SUN *"}]}
+  ]
+}

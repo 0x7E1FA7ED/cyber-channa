@@ -1,0 +1,3 @@
+{
+  "triggers": [{"name":"weeklySettle","type":"timer","config":"0 0,10,20,30,40,50 * * * * *"}]
+}
