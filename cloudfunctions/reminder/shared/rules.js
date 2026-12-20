@@ -6,6 +6,7 @@ const D=require('./data.js');
 const RULES={
   defaultStyle:2,          // everyone starts with the square tank
   tankRewards:[3,0,1],     // weekly champion tank by settled week number: 溪流缸, 南美缸, 潮流缸, then repeats
+  fishRewardsByWeek:{'20261221':20}, // 12/21–12/27: EPIC 霜雪雷龙
 
   startCoins:1200,          // the 3 required devices (640 cheapest) plus room for a few decor items
   rerollCost:50,            // re-roll the species before confirming adoption
@@ -101,4 +102,8 @@ const cartCost=kept=>kept.reduce((a,d)=>a+(d.source==='bag'?0:(priceOf(d.id)||0)
 function scheduledTank(n){const L=RULES.tankRewards;return L[((n%L.length)+L.length)%L.length]}
 function tankRewardFor(n,owned){const L=RULES.tankRewards,have=new Set(owned||[]);
   for(let i=0;i<L.length;i++){const s=scheduledTank(n+i);if(!have.has(s))return s}return null}
-module.exports={weekCutoff,closedWeek,scheduledTank,tankRewardFor,RULES,weekDays,applyCart,cartCost,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};
+function championPrize(week,n){
+  const species=RULES.fishRewardsByWeek[week];
+  return species==null?{kind:'tank',style:scheduledTank(n)}:{kind:'fish',species};
+}
+module.exports={weekCutoff,closedWeek,scheduledTank,tankRewardFor,championPrize,RULES,weekDays,applyCart,cartCost,round1,fmtDistance,dayKey,weekKey,prevWeekKey,dayStart,counted,coinsFor,applySteps,weeklyRewards,priceOf,slotKey};

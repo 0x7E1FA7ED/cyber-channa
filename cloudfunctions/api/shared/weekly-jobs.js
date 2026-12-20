@@ -11,7 +11,8 @@ async function settleWeek(repo, week, now) {
   if (!plan) {
     const entries = await repo.all('weeks', {week});
     const results = R.weeklyRewards(entries);
-    const nth = await repo.count('settlements', {players:{$gt:0}});
+    const nth = (await repo.count('settlements', {players:{$gt:0}})) - (await repo.count('settlements', {players:{$gt:0},prizeKind:'fish'}));
+    const prize = R.championPrize(week,nth);
     const byId = new Map(entries.map(e => [e.openid, e]));
     const podium = results.slice(0, 10).map(r => {
       const e = byId.get(r.openid);
@@ -20,12 +21,13 @@ async function settleWeek(repo, week, now) {
     plan = await repo.transaction(async tx => {
       const previous = await tx.get('settlementPlans', week);
       if (previous) return previous;
-      const next = {week, results, nth, podium, createdAt:now};
+      const next = {week, results, nth, podium, prize, createdAt:now};
       await tx.set('settlementPlans', week, next);
       return next;
     }, ['settlementPlans']);
   }
   const {results,nth,podium} = plan;
+  const prize = plan.prize || {kind:'tank',style:R.scheduledTank(nth)};
   const existingRewards = await repo.all('rewards', {week});
   const paid = new Map(existingRewards.map(r => [r.openid, r]));
 
@@ -40,20 +42,30 @@ async function settleWeek(repo, week, now) {
       if (!u) throw new Error('Missing player for weekly settlement: ' + r.openid);
 
       u.coins += r.coins;
-      let won = null;
+      let won = null, fishReward = null;
       if (r.title) {
         u.titles = [...(u.titles || []), {week, title:r.title, s:u.fish?.s ?? null, fishId:u.fish?.id ?? null}];
-        u.ownedStyles = Array.isArray(u.ownedStyles) ? u.ownedStyles : [R.RULES.defaultStyle];
-        won = R.tankRewardFor(nth, u.ownedStyles);
-        if (won != null) {
-          u.ownedStyles.push(won);
-          u.tank = {...u.tank, style:won};
-          u.bag = u.bag || {};
-          for (const k of D.styles[won].kit || []) u.bag[k.id] = (u.bag[k.id] || 0) + 1;
+        if (prize.kind === 'fish') {
+          u.reserveFish = u.reserveFish || [];
+          u.firstFishAdoptedAt = u.firstFishAdoptedAt || u.fish?.adoptedAt || now;
+          const used = new Set([u.fish,...u.reserveFish].filter(Boolean).map(f=>f.id));
+          let id = Number(week.slice(2));
+          while(used.has(id)) id = id===999999?100000:id+1;
+          u.reserveFish.push({s:prize.species,id,name:'',adoptedAt:now,confirmed:true});
+          fishReward = prize.species;
+        } else {
+          u.ownedStyles = Array.isArray(u.ownedStyles) ? u.ownedStyles : [R.RULES.defaultStyle];
+          won = R.tankRewardFor(nth, u.ownedStyles);
+          if (won != null) {
+            u.ownedStyles.push(won);
+            u.tank = {...u.tank, style:won};
+            u.bag = u.bag || {};
+            for (const k of D.styles[won].kit || []) u.bag[k.id] = (u.bag[k.id] || 0) + 1;
+          }
         }
       }
       u.updatedAt = now;
-      const record = {openid:r.openid, week, rank:r.rank, distance:r.distance, coins:r.coins, title:r.title, tankReward:won, createdAt:now};
+      const record = {openid:r.openid, week, rank:r.rank, distance:r.distance, coins:r.coins, title:r.title, tankReward:won, fishReward, createdAt:now};
       await tx.set('users', r.openid, u);
       await tx.set('rewards', id, record);
       if (r.coins) {
@@ -68,9 +80,10 @@ async function settleWeek(repo, week, now) {
 
   const champion = results.find(r => r.title);
   const tankReward = champion ? paid.get(champion.openid).tankReward : null;
+  const fishReward = champion ? paid.get(champion.openid).fishReward ?? null : null;
   return repo.transaction(async tx => {
     if (await tx.get('settlements', week)) return {week, skipped:true};
-    await tx.set('settlements', week, {week, players:results.length, podium, tankReward, settledAt:now});
+    await tx.set('settlements', week, {week, players:results.length, podium, tankReward, fishReward, prizeKind:prize.kind, settledAt:now});
     return {week, players:results.length};
   }, ['settlements']);
 }

@@ -21,6 +21,10 @@ const confirmed=f=>!!(f&&f.confirmed);
 function publicFish(f){return f?{s:f.s,id:f.id,name:f.name||'',adoptedAt:f.adoptedAt,confirmed:confirmed(f)}:null}
 const tankInfo=s=>s==null||!D.styles[s]?null:{style:s,name:D.styles[s].name,en:D.styles[s].en,desc:D.styles[s].desc,
   kit:(D.styles[s].kit||[]).map(k=>{const it=D.items.find(i=>i.id===k.id);return it?it.name:k.id})};
+const fishInfo=s=>s==null||!D.species[s]?null:{species:s,name:D.species[s][0],tier:D.tier(s),stars:D.stars(s),odds:D.oddsPct(s),desc:D.species[s][2]+' · '+D.species[s][3]+' cm'};
+async function tankPrizeCount(repo){
+  return (await repo.count('settlements',{players:{$gt:0}}))-(await repo.count('settlements',{players:{$gt:0},prizeKind:'fish'}));
+}
 // Coins kept back for the three required devices the player doesn't own yet (installed or in the bag),
 // so re-rolling the fish can never leave them unable to keep it alive.
 function gearReserve(u){const decor=(u.tank&&u.tank.decor)||[],bag=u.bag||{};
@@ -30,7 +34,7 @@ function gearReserve(u){const decor=(u.tank&&u.tank.decor)||[],bag=u.bag||{};
 // nothing is saved when it fails).
 function keepReserve(u){const r=gearReserve(u);if(u.coins<r)fail('NEED_GEAR_COINS','要先给水泵、滤材、加热棒留 '+r+' 金币，先买齐必要设备吧')}
 const rerollsLeft=u=>Math.max(0,Math.floor((u.coins-gearReserve(u))/R.RULES.rerollCost));
-function publicUser(u){return {remindWeek:u.remindWeek||null,nickname:u.nickname,avatar:u.avatar,coins:u.coins,reserve:gearReserve(u),rerollsLeft:rerollsLeft(u),fish:publicFish(u.fish),tank:u.tank,ownedStyles:u.ownedStyles,bag:u.bag,titles:u.titles||[]}}
+function publicUser(u){return {remindWeek:u.remindWeek||null,nickname:u.nickname,avatar:u.avatar,coins:u.coins,reserve:gearReserve(u),rerollsLeft:rerollsLeft(u),fish:publicFish(u.fish),ownedFish:[u.fish,...(u.reserveFish||[])].filter(confirmed).map(publicFish),tank:u.tank,ownedStyles:u.ownedStyles,bag:u.bag,titles:u.titles||[]}}
 function addBag(u,id,n=1){u.bag[id]=(u.bag[id]||0)+n;if(u.bag[id]<=0)delete u.bag[id]}
 
 // Put an item into the tank, swapping out whatever holds the same one-per-tank slot.
@@ -77,6 +81,17 @@ const actions={
   // Switch between tanks the player owns (the starter tank plus any weekly champion rewards).
   async useTank(repo,u,ev,now){const s=Number(ev.style);if(!u.ownedStyles.includes(s))fail('NOT_OWNED','还没有这个鱼缸，拿下周冠军才能获得');
     u.tank.style=s;await saveUser(repo,u,now);return {user:publicUser(u)}},
+
+  async useFish(repo,u,ev,now){
+    if(!confirmed(u.fish))fail('NO_FISH','请先确认领养');
+    const id=Number(ev.id);
+    if(id===u.fish.id)return {user:publicUser(u),summary:await summary(repo,u,now)};
+    const reserve=u.reserveFish||[],index=reserve.findIndex(f=>f.id===id&&confirmed(f));
+    if(index<0)fail('NOT_OWNED','这条雷龙还未获得');
+    u.firstFishAdoptedAt=u.firstFishAdoptedAt||u.fish.adoptedAt;
+    const next=reserve[index];reserve[index]=u.fish;u.fish=next;u.reserveFish=reserve;
+    await saveUser(repo,u,now);return {user:publicUser(u),summary:await summary(repo,u,now)};
+  },
 
   // The player accepted this week's one-time PK reminder (WeChat subscription messages are one send per accept).
   async remindMe(repo,u,ev,now){u.remindWeek=R.weekKey(now);await saveUser(repo,u,now);return {remindWeek:u.remindWeek}},
@@ -172,7 +187,7 @@ const actions={
     if(!confirmed(u.fish))fail('NO_FISH','确认领养雷龙后才能记录步数');
     const list=ev.weRunData&&ev.weRunData.data&&ev.weRunData.data.stepInfoList;
     if(!Array.isArray(list))fail('NO_WERUN','没有拿到微信运动数据');
-    const week=R.weekKey(now),today=R.dayKey(now),firstDay=R.dayKey(u.fish.adoptedAt),ok=D.lifeOK(u.tank.decor);
+    const week=R.weekKey(now),today=R.dayKey(now),firstDay=R.dayKey(u.firstFishAdoptedAt||u.fish.adoptedAt),ok=D.lifeOK(u.tank.decor);
     let coins=0,distance=0,flagged=false;
     for(const e of list){
       const ts=Number(e.timestamp)*1000,day=R.dayKey(ts);
@@ -197,7 +212,7 @@ const actions={
   async records(repo,u,ev,now){
     const current=R.weekKey(now);let week=/^\d{8}$/.test(ev.week||'')&&R.weekDays(ev.week)[0]===ev.week?ev.week:current;
     // History starts at the week the player began (adoption, else account creation): nothing to page back to before it.
-    const first=R.weekKey((u.fish&&u.fish.adoptedAt)||u.createdAt||now);
+    const first=R.weekKey(u.firstFishAdoptedAt||(u.fish&&u.fish.adoptedAt)||u.createdAt||now);
     if(week>current)week=current;if(week<first)week=first;
     const days=R.weekDays(week),prevDays=R.weekDays(week,-1),today=R.dayKey(now);
     const docs=await repo.many('steps',[...days,...prevDays].map(d=>u.openid+'_'+d));
@@ -232,16 +247,18 @@ const actions={
     const top=await withTanks(repo,await repo.top('weeks',{week},'distance',50));
     const mine=await repo.get('weeks',u.openid+'_'+week);
     const myRank=mine&&mine.distance>0?(await repo.count('weeks',{week,distance:{$gt:mine.distance}}))+1:null;
+    const prizeWeek=now>=R.weekCutoff(week)?R.weekDays(week,1)[0]:week;
+    const prize=R.championPrize(prizeWeek,await tankPrizeCount(repo));
     return {week,list:top.map(r=>({nickname:r.nickname,avatar:r.avatar,s:r.s,fishName:r.fishName,fishId:r.fishId,distance:r.distance,tank:r.tank,fishS:r.fishS,me:r.openid===u.openid})),
-      me:{distance:mine?mine.distance:0,rank:myRank},tankReward:tankInfo(R.scheduledTank(await repo.count('settlements',{players:{$gt:0}})))};
+      me:{distance:mine?mine.distance:0,rank:myRank},prizeWeek,tankReward:prize.kind==='tank'?tankInfo(prize.style):null,fishReward:prize.kind==='fish'?fishInfo(prize.species):null};
   },
 
   // Latest settled PK: this week's from Sunday 20:00, otherwise last week's.
   async lastWeek(repo,u,ev,now){
     const week=R.closedWeek(now);
     const s=await repo.get('settlements',week),mine=await repo.get('rewards',u.openid+'_'+week);
-    return {week,settled:!!s,podium:s?(await withTanks(repo,s.podium)).map(({openid,...p})=>p):[],mine:mine?{rank:mine.rank,coins:mine.coins,title:mine.title,distance:mine.distance,tank:tankInfo(mine.tankReward)}:null,
-      tankReward:s?tankInfo(s.tankReward):null};
+    return {week,settled:!!s,podium:s?(await withTanks(repo,s.podium)).map(({openid,...p})=>p):[],mine:mine?{rank:mine.rank,coins:mine.coins,title:mine.title,distance:mine.distance,tank:tankInfo(mine.tankReward),fish:fishInfo(mine.fishReward)}:null,
+      tankReward:s?tankInfo(s.tankReward):null,fishReward:s?fishInfo(s.fishReward):null};
   },
 };
 

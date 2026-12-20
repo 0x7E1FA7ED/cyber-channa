@@ -11,7 +11,7 @@ const canDrag=id=>D.groundDecor(id)&&!D.mounted(id);
 Page({
   data:{loading:true,error:'',user:null,summary:null,fishTitle:'',tierKey:'',tierCn:'',
     decorList:[],bagList:[],editing:-1,editSize:1,editMax:3.2,editDepth:.88,editDraggable:false,dirty:false,syncing:false,
-    myTanks:[],canvasH:230,weekKm:'0 m'},
+    myTanks:[],myFish:[],fishSwitching:false,canvasH:230,weekKm:'0 m'},
 
   onLoad(){const w=(wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()).windowWidth;this.setData({canvasH:Math.round(w*.62)})},
 
@@ -22,7 +22,7 @@ Page({
       if(!d.user.nickname||!d.user.fish||!d.user.fish.confirmed){wx.navigateTo({url:'/pages/adopt/index'});return}
       this.apply(d.user,d.summary);
       await this.startView();
-      this.autoSync();this.checkReward();
+      this.autoSyncTask=this.autoSync();this.checkReward();
     }catch(e){console.error(e);this.setData({error:e.message||String(e)})}
     finally{this.setData({loading:false})}
   },
@@ -34,7 +34,8 @@ Page({
     summary=summary||app.globalData.summary;
     this.tank={...user.tank,decor:user.tank.decor.map(d=>({...d})),editing:this.data.editing};
     const t=tierOf(user.fish.s),sp=D.species[user.fish.s];
-    this.setData({user,myTanks:(user.ownedStyles||[user.tank.style]).filter(s=>D.styles[s]).map(s=>({style:s,name:D.styles[s].name})),fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,stars:D.stars(user.fish.s),odds:D.oddsPct(user.fish.s),
+    const myFish=(user.ownedFish||[user.fish]).filter(f=>f&&D.species[f.s]).map(f=>({id:f.id,name:f.name||D.species[f.s][0],species:D.species[f.s][0],tier:D.tier(f.s),stars:D.stars(f.s),thumb:'/images/dex/'+String(f.s).padStart(2,'0')+'.png',active:f.id===user.fish.id}));
+    this.setData({user,myFish,myTanks:(user.ownedStyles||[user.tank.style]).filter(s=>D.styles[s]).map(s=>({style:s,name:D.styles[s].name})),fishTitle:user.fish.name||('CH-'+user.fish.id),speciesName:sp[0],speciesSize:sp[2],tierKey:t.key,tierCn:t.cn,stars:D.stars(user.fish.s),odds:D.oddsPct(user.fish.s),
       weekKm:R.fmtDistance(summary.weekDistance),
       decorList:this.tank.decor.map((d,i)=>({i,id:d.id,name:itemName(d.id),fixed:!canDrag(d.id),req:!!D.gearRole(d.id)})),
       bagList:Object.entries(user.bag||{}).filter(([,n])=>n>0).map(([id,n])=>({id,n,name:itemName(id),req:!!D.gearRole(id)})).sort((a,b)=>b.req-a.req),
@@ -78,12 +79,13 @@ Page({
       wx.setStorageSync('rewardSeen',week);if(!d.mine)return;
       const m=d.mine,parts=[`第 ${m.rank} 名，游了 ${R.fmtDistance(m.distance)}`];
       if(m.coins)parts.push(`获得 ${m.coins} 金币`);if(m.title)parts.push(`拿下「${m.title}」`);if(m.tank)parts.push(`赢得限定鱼缸「${m.tank.name}」，已经换上，附送的装饰在背包里`);
+      if(m.fish)parts.push(`赢得${m.fish.tier.cn}「${m.fish.name}」，已加入鱼库，可在鱼缸页切换展示`);
       await wx.showModal({title:m.title?'周冠军！':'本周 PK 结果',content:parts.join('，')+'。',showCancel:false,confirmText:'好的'});
-      if(m.tank){const r=await api.refresh();this.apply(r.user,r.summary)}
+      if(m.tank||m.fish){const r=await api.refresh();this.apply(r.user,r.summary)}
     }catch(e){console.warn('[reward]',e)}
   },
   async sync(){
-    if(this.data.syncing)return;api.askRemind();this.setData({syncing:true});
+    if(this.data.syncing||this.data.fishSwitching)return;api.askRemind();this.setData({syncing:true});
     try{
       const d=await api.syncSteps();this.apply(d.user,d.summary);
       const g=d.gain;
@@ -128,6 +130,19 @@ Page({
   async useTank(e){
     const style=Number(e.currentTarget.dataset.s);if(style===this.tank.style)return;
     try{const d=await api.call('useTank',{style});this.apply(d.user)}catch(err){api.toastError(err)}
+  },
+  async useFish(e){
+    const id=Number(e.currentTarget.dataset.id);
+    if(this.data.fishSwitching||this.data.syncing||id===this.data.user.fish.id)return;
+    if(this.data.dirty)return wx.showToast({title:'请先保存鱼缸布局',icon:'none'});
+    this.setData({fishSwitching:true});
+    try{
+      await this.autoSyncTask;
+      const d=await api.call('useFish',{id});
+      this.apply(d.user,d.summary);
+      await this.startView();
+      wx.showToast({title:'已切换雷龙',icon:'success'});
+    }catch(err){api.toastError(err)}finally{this.setData({fishSwitching:false})}
   },
   async rename(){
     const m=await wx.showModal({title:'给雷龙取名',editable:true,placeholderText:'最多 18 个字'});

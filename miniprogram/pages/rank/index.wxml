@@ -11,27 +11,28 @@
   <view class="muted note">当天步数超过 4 万会被标记复核，复核前不能拿周冠军。</view>
 </view>
 <view class="card rules" wx:if="{{tab==='prize'}}">
-  <view class="card-title">本周奖励</view>
-  <view class="rw rw1"><text class="rwRank">第 1 名</text><text class="rwVal">限定鱼缸 + 整套造景</text></view>
+  <view class="card-title">{{upcomingPrize?'下周奖励':'本周奖励'}}</view>
+  <view class="rw rw1"><text class="rwRank">冠军</text><text class="rwVal">{{prize&&prize.kind==='fish'?prize.name+' · '+prize.tier.cn+' '+prize.stars:'限定鱼缸 + 整套造景'}}</text></view>
   <view class="rw rw2"><text class="rwRank">第 2 名</text><text class="rwVal"><text class="coin">800</text> 金币</text></view>
   <view class="rw rw3"><text class="rwRank">第 3 名</text><text class="rwVal"><text class="coin">500</text> 金币</text></view>
   <view class="rw"><text class="rwRank">其他</text><text class="rwVal">游满 3 km（3 万步）得 <text class="coin">200</text> 金币</text></view>
 </view>
 <view class="card lastPrize row" wx:if="{{prize&&tab==='last'}}"><text class="muted">上周冠军获得</text><text class="lpName">{{prize.name}}</text><text class="muted lpEn">{{prize.en}}</text></view>
-<view class="card prize" wx:if="{{prize&&tab==='prize'}}">
+<view class="card prize {{prize.kind==='fish'?'fishPrize':''}}" wx:if="{{prize&&tab==='prize'}}">
   <view class="prizeRays"></view>
   <view class="prizeRibbon"><text>★ 冠军限定 ★</text></view>
-  <view class="prizeHead"><text class="prizeTag">本周第一名奖励</text><text class="prizeEn">{{prize.en}}</text></view>
+  <view class="prizeHead"><text class="prizeTag">{{upcomingPrize?'下周冠军奖励':'本周冠军奖励'}}</text><text class="prizeEn">{{prize.en}}</text></view>
   <view class="prizeStage">
-    <canvas type="2d" id="prize" class="prizeCv"></canvas>
+    <image wx:if="{{prize.kind==='fish'}}" class="prizeFishArt" mode="aspectFit" src="{{prize.thumb}}"/>
+    <canvas wx:else type="2d" id="prize" class="prizeCv"></canvas>
     <view class="prizeShine"></view>
     <text class="spark s1">✦</text><text class="spark s2">✦</text><text class="spark s3">✧</text><text class="spark s4">✦</text>
-    <view class="prizeBadge">LIMITED</view>
+    <view class="prizeBadge">{{prize.kind==='fish'?prize.tier.en:'LIMITED'}}</view>
   </view>
-  <view class="prizeRarity"><text class="rarChip">传说 ★★★★</text><text class="rarNote">每周全服只有 1 人能拿到</text></view>
+  <view class="prizeRarity"><text class="rarChip">{{prize.kind==='fish'?prize.tier.cn+' '+prize.stars:'传说 ★★★★'}}</text><text class="rarNote">每周全服只有 1 位冠军获得</text></view>
   <view class="prizeNameRow"><text class="prizeName">{{prize.name}}</text><text class="prizeDesc">{{prize.desc}}</text></view>
   <view class="prizeKit" wx:if="{{prize.kit.length}}"><text class="kitT">附赠整套造景</text><text>{{prize.kitText}}</text></view>
-  <view class="muted prizeFoot" wx:if="{{tab==='prize'}}">周日 20 点出结果，冠军直接换上这个鱼缸，并显示在比赛榜的快照里。</view>
+  <view class="muted prizeFoot" wx:if="{{tab==='prize'}}">{{prize.kind==='fish'?'周日 20 点出结果，霜雪雷龙加入冠军鱼库，原有雷龙保留，可自由切换展示。':'周日 20 点出结果，冠军直接换上这个鱼缸，并显示在比赛榜的快照里。'}}</view>
 </view>
 <view class="card reminders" wx:if="{{tab==='week'}}">
   <view class="card-title">同步提醒</view>
@@ -43,7 +44,7 @@
 <view class="card me" wx:if="{{me&&tab!=='last'}}"><view class="row"><text>我的排名</text><text class="coin">{{me.rank?'#'+me.rank:'未上榜'}} · {{me.value}}</text></view></view>
 <view class="card" wx:if="{{tab==='last'&&last}}">
   <view wx:if="{{!last.settled}}" class="muted">上周还没有结算。</view>
-  <view wx:elif="{{last.mine}}">我上周第 {{last.mine.rank}} 名，获得 <text class="coin">{{last.mine.coins}}</text> 金币<text wx:if="{{last.mine.title}}"> · {{last.mine.title}}</text><text wx:if="{{last.mine.tank}}"> · 新鱼缸「{{last.mine.tank.name}}」已换上</text></view>
+  <view wx:elif="{{last.mine}}">我上周第 {{last.mine.rank}} 名，获得 <text class="coin">{{last.mine.coins}}</text> 金币<text wx:if="{{last.mine.title}}"> · {{last.mine.title}}</text><text wx:if="{{last.mine.tank}}"> · 新鱼缸「{{last.mine.tank.name}}」已换上</text><text wx:if="{{last.mine.fish}}"> · 「{{last.mine.fish.name}}」已加入鱼库</text></view>
   <view wx:else class="muted">上周没有参赛记录。</view>
 </view>
 <view class="card list" wx:if="{{tab!=='prize'}}">

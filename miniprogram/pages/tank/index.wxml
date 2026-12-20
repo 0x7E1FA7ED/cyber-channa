@@ -51,6 +51,16 @@
   <view class="muted">每步 = 雷龙游 0.1 米（1 万步 = 1 km）。每 100 步 1 金币，每天最多计 20,000 步。周日 20 点出周 PK 结果。</view>
 </view>
 
+<view class="card fishLibrary">
+  <view class="card-title">我的雷龙 <text class="muted">{{myFish.length}} 条</text></view>
+  <view class="row fishLibraryRow" wx:for="{{myFish}}" wx:key="id">
+    <image class="fishLibraryArt" mode="aspectFit" src="{{item.thumb}}"/>
+    <view class="fishLibraryInfo"><view>{{item.name}}</view><view class="tier-{{item.tier.key}} muted">{{item.tier.cn}} {{item.stars}} · {{item.species}}</view></view>
+    <button class="btn small {{item.active?'':'primary'}}" data-id="{{item.id}}" bindtap="useFish" disabled="{{item.active||fishSwitching||syncing}}">{{item.active?'展示中':'切换'}}</button>
+  </view>
+  <view class="muted">拥有的雷龙可自由切换，步数、金币和鱼缸布局属于同一位玩家。</view>
+</view>
+
 <view class="card">
   <view class="card-title">背包 · 缸内 {{decorList.length}}/30<button class="btn small" bindtap="goShop">＋ 去装饰</button></view>
   <view class="muted" wx:if="{{!decorList.length&&!bagList.length}}">背包是空的，去「装饰」买点东西吧。</view>
@@ -68,7 +78,7 @@
   <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll">
     <view wx:for="{{myTanks}}" wx:key="style" class="tab {{user.tank.style===item.style?'on':''}}" data-s="{{item.style}}" bindtap="useTank">{{item.name}}</view>
   </scroll-view>
-  <view class="muted">新鱼缸是每周 PK 第一名的奖励，去「每周PK」看看本周奖品。</view>
+  <view class="muted">去「每周PK」看看本周冠军奖品。</view>
 </view>
 
 </block>

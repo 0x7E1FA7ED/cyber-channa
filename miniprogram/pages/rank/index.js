@@ -18,6 +18,7 @@ const withSnaps=list=>list.map(r=>{const p=snapPath(r);return {...r,snapFile:p,s
 const name=s=>D.species[s]?D.species[s][0]:'';
 const label=r=>r.fishName?r.fishName+' · '+name(r.s):name(r.s);
 const withKit=p=>p?{...p,kit:p.kit||[],kitText:(p.kit||[]).join('、')}:null;
+const prizeView=d=>d.fishReward?{...d.fishReward,kind:'fish',en:d.fishReward.tier.en,thumb:'/images/dex/'+String(d.fishReward.species).padStart(2,'0')+'.png',kit:[]}:withKit(d.tankReward);
 const tk=s=>D.species[s]?D.tier(s).key:'common';
 // Rarity name and stars for a row's fish, coloured by tier in the template.
 const withTier=r=>D.species[r.s]?{...r,tierCn:D.tier(r.s).cn,stars:D.stars(r.s)}:{...r,tierCn:'',stars:''};
@@ -26,7 +27,7 @@ const PRIZE_DECOR=[{id:'gear-8',x:.86,y:.61,size:.8},{id:'gear-10',x:.72,y:.61,s
 const CALENDAR_KEY='dailyStepCalendarV1';
 
 Page({
-  data:{remindOn:null,calendarOn:false,tab:'week',list:[],me:null,last:null,prize:null,loading:false,big:null},
+  data:{remindOn:null,calendarOn:false,tab:'week',list:[],me:null,last:null,prize:null,upcomingPrize:false,loading:false,big:null},
   onShow(){this.load();this.refreshRemind()},
   onHide(){this.closeTank()},onUnload(){this.closeTank()},
   noop(){},
@@ -58,13 +59,13 @@ Page({
         this.setData({list:withSnaps(d.list.map(withTier).map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:r.steps+' 步'}))),me:{rank:d.me.rank,value:d.me.steps+' 步'}});
       }else if(this.data.tab==='prize'){
         const d=await api.call('weeklyRank');
-        this.setData({list:[],me:null,prize:withKit(d.tankReward)});
+        this.setData({list:[],me:null,prize:prizeView(d),upcomingPrize:!!d.prizeWeek&&d.prizeWeek!==d.week});
       }else if(this.data.tab==='week'){
         const d=await api.call('weeklyRank');
         this.setData({list:withSnaps(d.list.map(withTier).map((r,i)=>({...r,tierKey:tk(r.s),rank:i+1,fish:label(r),value:R.fmtDistance(r.distance)}))),me:{rank:d.me.rank,value:R.fmtDistance(d.me.distance)}});
       }else{
         const d=await api.call('lastWeek');
-        this.setData({last:d,prize:withKit(d.tankReward),list:withSnaps(d.podium.map(withTier).map(r=>({...r,tierKey:tk(r.s),fish:label(r),value:R.fmtDistance(r.distance)})))});
+        this.setData({last:d,prize:prizeView(d),upcomingPrize:false,list:withSnaps(d.podium.map(withTier).map(r=>({...r,tierKey:tk(r.s),fish:label(r),value:R.fmtDistance(r.distance)})))});
       }
       wx.nextTick(()=>{this.drawSnapshots();this.drawPrize()});
     }catch(e){api.toastError(e)}
@@ -73,7 +74,7 @@ Page({
 
   // The reward tank as it comes: the three required devices plus the decor it ships with.
   async drawPrize(){
-    const p=this.data.prize;if(!p)return;
+    const p=this.data.prize;if(!p||p.kind==='fish')return;
     try{
       const v=await initCanvas(this,'#prize');v.ctx.setTransform(v.k,0,0,v.k,0,0);render.setFishImages([],[]);
       render.scene(v.ctx,v.w,v.h,p.style,2.4,[],[...PRIZE_DECOR,...((D.styles[p.style]||{}).kit||[])]);

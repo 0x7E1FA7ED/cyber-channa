@@ -1,6 +1,6 @@
 <view class="bar card">
   <view><view class="muted">图鉴收集</view><view class="big">{{owned}} <text class="muted">/ {{total}}</text></view></view>
-  <view class="muted note">第一版只能养一条，图鉴先展示全部 28 种和各自的领养概率。</view>
+  <view class="muted note">收集雷龙，冠军奖励可扩充鱼库。鱼缸每次展示一条雷龙。</view>
 </view>
 <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hscroll">
   <view class="tab {{filter==='all'?'on':''}}" data-k="all" bindtap="pick">全部</view>
@@ -11,7 +11,7 @@
     <view class="spTop"><text>{{item.tierEn}}</text><text>{{item.stars}}</text></view>
     <view class="swatch">
       <image class="thumb" src="{{item.thumb}}" mode="aspectFit" lazy-load/>
-      <text wx:if="{{item.mine}}" class="mineTag">我的雷龙</text>
+      <text wx:if="{{item.mine}}" class="mineTag">{{item.active?'展示中':'已拥有'}}</text>
     </view>
     <view class="spName">{{item.name}}</view>
     <view class="spLatin">{{item.latin}}</view>

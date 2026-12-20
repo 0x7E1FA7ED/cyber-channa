@@ -334,3 +334,33 @@ test('interrupted and concurrent settlement only grant each reward once',async()
   assert.equal((await repo.all('ledger',{week,action:'settle'})).length,2);
   assert.equal((await repo.get('settlements',week)).players,3);
 });
+
+test('the 12/21 champion gets Frost Snow in the library, can switch, and keeps historical steps',async()=>{
+  const repo=memRepo();await readyPlayer(repo,'a');await readyPlayer(repo,'b');
+  await run(repo,'a',{action:'rename',name:'原鱼'});
+  const original=(await repo.get('users','a')).fish;
+  const week='20261221',now=Date.parse('2026-12-23T04:00:00Z');
+  await run(repo,'a',{action:'syncSteps',weRunData:werun([[now,18000]])},now);
+  await run(repo,'b',{action:'syncSteps',weRunData:werun([[now,10000]])},now);
+  const rank=await run(repo,'a',{action:'weeklyRank'},now);
+  assert.equal(rank.tankReward,null);assert.equal(rank.fishReward.name,'霜雪雷龙');assert.equal(rank.fishReward.tier.key,'epic');
+  assert.equal((await run(repo,'a',{action:'weeklyRank'},Date.parse('2026-12-20T13:00:00Z'))).fishReward.species,20);
+  const cut=R.weekCutoff(week);
+  await Promise.all([settleWeek(repo,week,cut),settleWeek(repo,week,cut+1000)]);
+  const winner=(await run(repo,'a',{action:'login'},cut+1000)).user;
+  assert.deepEqual(winner.fish,original);assert.equal(winner.ownedFish.length,2);
+  assert.deepEqual(winner.ownedStyles,[R.RULES.defaultStyle]);
+  const prize=winner.ownedFish.find(f=>f.s===20);
+  assert.ok(prize);assert.equal((await repo.get('users','b')).reserveFish,undefined);
+  const last=await run(repo,'a',{action:'lastWeek'},cut+1000);
+  assert.equal(last.mine.fish.species,20);assert.equal(last.fishReward.name,'霜雪雷龙');
+  await assert.rejects(run(repo,'b',{action:'useFish',id:prize.id},cut+1000),{code:'NOT_OWNED'});
+  const switched=await run(repo,'a',{action:'useFish',id:prize.id},cut+1000);
+  assert.equal(switched.user.fish.s,20);assert.equal(switched.user.ownedFish.length,2);
+  const records=await run(repo,'a',{action:'records',week:'20261207'},cut+1000);
+  assert.equal(records.week,'20261207');
+  const back=await run(repo,'a',{action:'useFish',id:original.id},cut+2000);
+  assert.deepEqual(back.user.fish,original);
+  const after=await run(repo,'a',{action:'weeklyRank'},Date.parse('2026-12-28T02:00:00Z'));
+  assert.equal(after.tankReward.style,R.RULES.tankRewards[0]);
+});
